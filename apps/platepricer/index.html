@@ -95,8 +95,6 @@ header.top .wrap { display: flex; align-items: center; gap: 8px; height: 60px; }
 .sug-sub { font-size: 12px; color: var(--muted); padding-left: 22px; }
 .sug-credit { font-size: 11px; color: var(--muted); padding: 6px 10px 2px; text-align: right; }
 .addr-form input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 10px 12px; outline: none; }
-.suburbs { display: flex; justify-content: center; gap: 8px; margin: 0 0 22px; flex-wrap: wrap; }
-.suburbs span { font-size: 13px; padding: 4px 12px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-text); font-weight: 600; }
 .saved-addrs { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
 .tagline { color: var(--brand-text) !important; font-weight: 700; margin: -4px auto 26px !important; font-size: 18px !important; }
 .lp-demo { max-width: 460px; margin: 36px auto 0; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 9px; }
@@ -104,6 +102,23 @@ header.top .wrap { display: flex; align-items: center; gap: 8px; height: 60px; }
 .lp-head span { color: var(--muted); font-size: 13px; }
 .lp-note { font-size: 12px; color: var(--muted); }
 .lp-note b { color: var(--warn); }
+.hero .lp-stat { color: var(--text); font-size: 20px; font-weight: 700; margin: -10px auto 24px; }
+.lp-stat b { color: var(--warn); }
+.lp-dish { display: inline-block; margin-top: 16px; font-size: 15px; }
+.nb-legend { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 12px; color: var(--muted); }
+.nb-legend .pb:not(:first-child) { margin-left: 8px; }
+.hiw { max-width: 760px; margin: 40px auto 0; }
+.hiw-steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.hiw-steps li { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 4px; text-align: left; font-size: 15px; }
+.hiw-n { width: 26px; height: 26px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-text); font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+.hiw-steps small { color: var(--muted); font-size: 13px; }
+.hero .hiw p { margin: 18px auto 0; font-size: 14px; }
+.hero .hiw-trust { color: var(--text); font-weight: 600; }
+@media (max-width: 640px) {
+  .hiw-steps { grid-template-columns: 1fr; gap: 8px; }
+  .hiw-steps li { display: grid; grid-template-columns: 34px 1fr; column-gap: 10px; padding: 10px 12px; }
+  .hiw-steps .hiw-n { grid-row: span 2; margin: 0; align-self: center; }
+}
 .nb-card { gap: 2px; }
 .nb-row.strip2 { grid-template-columns: 86px minmax(0, 1fr) 52px; max-width: none; padding-top: 4px; }
 .nb-row + .nb-row { border-top: 1px solid var(--border); }
@@ -421,10 +436,6 @@ button.ob, button.ob-pick { cursor: pointer; }
 .ds-go:hover { border-color: var(--brand); background: var(--brand-soft); }
 .dishes-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 4px 0 10px; }
 .dishes-head h2 { margin: 0; font-size: 17px; }
-.lp-search { max-width: 580px; margin: 22px auto 0; display: flex; flex-direction: column; gap: 8px; text-align: left; }
-.lp-or { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: center; }
-.lp-search .search { background: var(--surface); }
-.lp-search .sg-wrap { flex: none; }
 @media (max-width: 640px) { .ds-stats { grid-template-columns: 1fr 1fr; } .ds-stats div:last-child { grid-column: 1 / -1; } }
 /* Search suggestions */
 .sg-wrap { position: relative; flex: 1 1 280px; min-width: 0; }
@@ -581,6 +592,8 @@ const REPORT_FORM_PREFILL_URL = '';
 const ANALYTICS = { plausibleDomain: '', ga4MeasurementId: '' };
 // Where "Advertise on Dinkum" points (a Google Form, email link or page). Leave empty to hide the link.
 const ADVERTISE_URL = '';
+// Where "Own a restaurant? Get listed free" points on the home page (a Google Form or page). Empty = "Sign-up opens soon".
+const LISTING_URL = '';
 // Address search as you type. With a Google Maps key, suggestions come from Google Places; without one,
 // from OpenStreetMap (Photon). If neither can be reached, from a built-in list of local streets and suburbs.
 // Restrict the key in Google Cloud to your website's address and to "Places API (New)" + "Maps JavaScript API":
@@ -1327,7 +1340,7 @@ const visual = (r, cls) => safeUrl(r.photo)
  * Views
  * ================================================================== */
 function render() {
-  document.querySelectorAll('[data-member]').forEach(b => b.setAttribute('aria-pressed', String(!!profile.members[b.dataset.member])));
+  document.querySelectorAll('[data-member]').forEach(b => { b.setAttribute('aria-pressed', String(!!profile.members[b.dataset.member])); b.hidden = state.view === 'landing'; });
   $('#addrPill').hidden = !state.loc;
   $('#addrPill').textContent = state.loc ? '📍 ' + state.loc.label : '';
   const app = $('#app');
@@ -1349,11 +1362,10 @@ function render() {
 }
 
 function landingView() {
-  const subs = suburbs();
   return `<section class="hero">
-    ${subs.length ? `<div class="suburbs">${subs.map(s => `<span>${esc(s)}</span>`).join('')}</div>` : ''}
     <h1>Same food.<br>See who's <em>charging you more.</em></h1>
-    <p class="tagline">Fair dinkum prices for your takeaway.</p>
+    <p class="tagline">Fair dinkum prices for your takeaway in the Inner West.</p>
+    ${markupStat()}
     <form class="addr-form" id="addrForm">
       <label class="sr" for="addrInput">Delivery address</label>
       <input id="addrInput" name="address" placeholder="Start typing your address" autocomplete="off" value="${esc(state.loc?.label || '')}" required
@@ -1365,27 +1377,45 @@ function landingView() {
       <button class="pill" id="useLocation">📍 Use my location</button>
       ${profile.addresses.map((a, i) => `<button class="pill" data-saved-addr="${i}">🏠 ${esc(a.label)}</button>`).join('')}
     </div>
-    ${state.restaurants.length ? `<div class="lp-search">
-      <span class="lp-or">or compare prices</span>
-      <div class="sg-wrap">
-        <form class="search" id="homeSearchForm" role="search"><span aria-hidden="true">🔍</span><label class="sr" for="homeSearch">Search a cuisine, dish or restaurant</label>
-          <input id="homeSearch" type="search" placeholder="Search a cuisine, dish or restaurant" autocomplete="off"
-            role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="homeList"></form>
-        <ul class="suggest" id="homeList" role="listbox" aria-label="Suggestions" hidden></ul>
-      </div>
-    </div>` : ''}
+    ${state.restaurants.length ? '<button class="link-btn lp-dish" id="homeDish">or compare a dish →</button>' : ''}
     ${landingExample()}
+    ${howItWorks()}
   </section>`;
+}
+
+// One headline number from the neighbourhood data: how much more the delivery apps charge than in-store,
+// on average, in the visitor's suburb (or the suburb with the most restaurants until they give an address).
+function markupStat() {
+  const rows = suburbMarkups(); if (!rows.length) return '';
+  const mine = state.loc && userSuburb();
+  const row = rows.find(r => r.sub === mine) || rows[0];
+  const apps = row.marks.flatMap(m => m.ks.filter(k => k !== 'direct').map(() => m.p));
+  if (!apps.length) return '';
+  const avg = apps.reduce((a, b) => a + b, 0) / apps.length;
+  if (avg < 0.05) return '';
+  return `<p class="lp-stat">Delivery apps charge <b>${Math.round(avg * 100)}% more</b> than in-store in ${esc(row.sub)}</p>`;
+}
+
+function howItWorks() {
+  return `<div class="hiw">
+    <h2 class="sr">How it works</h2>
+    <ol class="hiw-steps">
+      <li><span class="hiw-n" aria-hidden="true">1</span><b>Enter your address</b><small>See who delivers to you</small></li>
+      <li><span class="hiw-n" aria-hidden="true">2</span><b>Compare every price</b><small>In-store, direct and each app</small></li>
+      <li><span class="hiw-n" aria-hidden="true">3</span><b>Order the cheapest way</b><small>Often straight from the restaurant</small></li>
+    </ol>
+    <p class="hiw-trust">We never take your order or your payment.</p>
+    <p class="hiw-rest">Own a restaurant? ${safeUrl(LISTING_URL) ? `<a href="${esc(LISTING_URL)}" target="_blank" rel="noopener">Get listed free →</a>` : 'Listing is free. Sign-up opens soon.'}</p>
+  </div>`;
 }
 
 // Average app markup by neighbourhood: one line per suburb, like the price strip on a menu item. Each dot is
 // a platform's average menu price over the in-store price, across every dish priced in that suburb (a
 // platform needs at least 3 priced dishes there). Menu prices only; the apps' fees come on top.
-function landingExample() {
+function suburbMarkups() {
   const bySub = new Map();
   for (const r of state.restaurants) if (r.suburb) { if (!bySub.has(r.suburb)) bySub.set(r.suburb, []); bySub.get(r.suburb).push(r); }
   const rows = [];
-  let dishes = 0;
   for (const [sub, rs] of bySub) {
     const items = rs.flatMap(r => r.menu.flatMap(sec => sec.items)).filter(it => it.prices.instore > 0);
     let marks = [];
@@ -1395,11 +1425,14 @@ function landingExample() {
     }
     if (!marks.length) continue;
     marks = marks.sort((a, b) => a.p - b.p).reduce((acc, m) => { const last = acc[acc.length - 1]; if (last && Math.abs(last.p - m.p) < 0.005) last.ks.push(...m.ks); else acc.push(m); return acc; }, []);
-    rows.push({ sub, n: rs.length, marks });
-    dishes += items.length;
+    rows.push({ sub, n: rs.length, marks, dishes: items.length });
   }
+  return rows.sort((a, b) => b.n - a.n || a.sub.localeCompare(b.sub));
+}
+function landingExample() {
+  const rows = suburbMarkups();
   if (!rows.length) return '';
-  rows.sort((a, b) => b.n - a.n || a.sub.localeCompare(b.sub));
+  const dishes = rows.reduce((a, r) => a + r.dishes, 0);
   const label = p => p < 0.005 ? 'same' : pct(p);
   // One scale for every line, so the neighbourhoods can be compared by eye.
   const hi = Math.max(0.05, ...rows.flatMap(r => r.marks.map(m => m.p))), GAP = 18;
@@ -1424,8 +1457,9 @@ function landingExample() {
   const from = state.dataSource === 'demo' ? ' from the demo restaurants' : '';
   return `<div class="lp-demo nb-card">
     <div class="lp-head"><b>App markup by neighbourhood</b><span>vs in-store</span></div>
+    <div class="nb-legend" aria-hidden="true">${badge('direct')} Direct ${badge('ubereats')} Uber Eats ${badge('doordash')} DoorDash</div>
     ${rows.slice(0, 6).map(line).join('')}
-    <div class="lp-note">Average menu markup across ${dishes} dishes${from}. The left end of each line is the in-store price. App fees add more.</div>
+    <div class="lp-note">Average of ${dishes} dishes${from} · app fees extra</div>
   </div>`;
 }
 
@@ -2055,7 +2089,7 @@ function dishView() {
 
 /* ---------- Search suggestions (restaurant list and dish page) ----------
  * One box for cuisines, dishes and restaurants. Empty box: all cuisines (home and restaurant list), nothing on the dish page. */
-const SG_INPUTS = { search: { list: 'searchList', mode: 'browse' }, dishInput: { list: 'dishList', mode: 'dish' }, homeSearch: { list: 'homeList', mode: 'home' } };
+const SG_INPUTS = { search: { list: 'searchList', mode: 'browse' }, dishInput: { list: 'dishList', mode: 'dish' } };
 const sg = { list: [], active: -1, input: null };
 function dishIndex() {
   const m = new Map();
@@ -2321,8 +2355,6 @@ document.addEventListener('submit', async e => {
     changeQty(lineKey(sel.itemId, sel.opts), sel.qty, sel.opts);
     track('Add to cart', { options: sel.opts.length });
     toast(`Added ${sel.qty} × ${it.name} to your cart.`);
-  } else if (e.target.id === 'homeSearchForm') {
-    const v = $('#homeSearch').value.trim(); if (v) openDish(v);
   } else if (e.target.id === 'dishForm') {
     const v = $('#dishInput').value.trim(); if (v) openDish(v);
   } else if (e.target.id === 'mismatchForm') {
@@ -2360,6 +2392,7 @@ document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return;
   const d = t.dataset;
   if (d.car) { const c = t.closest('.car-row')?.querySelector('.carousel'); if (c) c.scrollBy({ left: (d.car === 'next' ? 1 : -1) * c.clientWidth * 0.85, behavior: 'smooth' }); return; }
+  if (t.id === 'homeDish') { openDish(''); setTimeout(() => $('#dishInput')?.focus(), 0); return; }
   if (t.id === 'home') { state.view = state.loc ? 'browse' : 'landing'; render(); }
   else if (t.id === 'addrPill') { state.view = 'landing'; render(); }
   else if (t.id === 'profileBtn') { state.view = 'profile'; render(); }

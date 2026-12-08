@@ -178,11 +178,17 @@ Per-sponsor impressions and clicks are the numbers to show advertisers. Order cl
   the usual app or the priciest app), or the cheapest total when the saving is under $1. It replaces
   the header cart button on phones, leaves room at the bottom of the page, and pop-up messages sit
   above it.
-- **Home page:** headline, tagline, address search, and one comparison instead of explainer text:
-  **App markup by neighbourhood**, one line per suburb in the style of a menu item's price strip. Each
-  dot is a platform's average menu price over the in-store price, across every dish priced in that
-  suburb (a platform needs 3 priced dishes there), with "up to" the dearest. All lines share one scale so
-  suburbs compare by eye. Menu prices only; app fees add more. With no priced dishes it's hidden.
+- **Home page:** headline, the tagline "Fair dinkum prices for your takeaway in the Inner West", then one
+  big number: "Delivery apps charge N% more than in-store in <suburb>" (the visitor's suburb once they've
+  given an address, otherwise the suburb with the most restaurants). Then the address box as the one main
+  action, "Use my location", and a small "or compare a dish →" link to the dish page. Below that:
+  **App markup by neighbourhood**, one line per suburb in the style of a menu item's price strip, with a
+  Direct / Uber Eats / DoorDash legend. Each dot is a platform's average menu price over the in-store
+  price, across every dish priced in that suburb (a platform needs 3 priced dishes there), with "up to"
+  the dearest; all lines share one scale. Then three "How it works" steps, the line "We never take your
+  order or your payment", and "Own a restaurant? Get listed free" (set `LISTING_URL` at the top of
+  `index.html`; empty shows "Sign-up opens soon"). The DashPass and Uber One buttons in the header appear
+  only after the home page.
 - **Search with suggestions** (home page, restaurant list and dish page) replaces the cuisine and
   popular-dish tag rows. On the home page it sits under the address box ("or compare prices"); an
   empty box there lists the cuisines, and Enter opens the dish comparison. As you type, it suggests **Cuisines**, **Dishes** (with how many restaurants have them)
