@@ -155,6 +155,14 @@ Per-sponsor impressions and clicks are the numbers to show advertisers. Order cl
   Sponsored label where they apply. Below: name and star rating, then cuisine, price tier, distance,
   walking time and a dot for how fresh the prices are (blue = live, grey = checked, orange = may be
   out of date). Screen readers hear the full sentence behind the badge.
+- **Rows on the browse page:** swipeable rows above the full list, like the delivery apps' home screens
+  (arrow buttons on desktop): Order again (recent orders and favourites), Featured (the sponsored
+  restaurant, labelled, plus restaurants with deals), Biggest savings, Order direct and save (hidden when
+  it would repeat Biggest savings), Most popular (most reviews), Cheapest + the two most common cuisines
+  (by lowest-priced main), New on Dinkum (`added_on` in the last 30 days) and Closest to you. They show
+  only when nothing is searched or filtered; a row needs two restaurants (Order again needs one). Rows
+  never change prices or the "cheapest" labels. Filters above: one search box, then Sort, Price and
+  Rating on one line (the delivery address already limits the list, so there's no suburb filter).
 - **Restaurant page:** photo across the top with back, report and favourite buttons; name, a ★ button
   that shows Google / Uber Eats / DoorDash ratings, and one icon row (cuisine, price tier, distance,
   walk time, freshness). Deals are slim tags. **Typical order** (or **Your order** once the cart has
@@ -291,6 +299,7 @@ sensible defaults.
 | `<platform>_url` | Where the Order button goes (`ubereats`, `doordash`, `direct`) |
 | `<platform>_delivery_fee`, `<platform>_service_fee_pct` | Blank = default estimate |
 | `<platform>_radius_km` | Delivery radius; defaults 6 km for the apps, 3 km for direct |
+| `added_on` | Optional. The day the restaurant joined; within 30 days it appears in "New on Dinkum" |
 
 ### `menu.csv`
 

@@ -696,7 +696,7 @@ function restaurantsFromCSV(restRows, menuRows, modRows = []) {
       photo: r.photo_url || '', lat, lng, pickup: r.pickup === '' || r.pickup === undefined ? true : yes(r.pickup),
       tier: Math.min(4, Math.max(1, Math.round(num(r.price_tier) ?? (r.price_tier || '').length) || 2)),
       ratings, source: (r.price_source || 'manual').toLowerCase() === 'pos' ? 'pos' : 'manual',
-      checkedAt: parseDate(r.last_checked), feesFrom: r.fees_checked_from || '',
+      checkedAt: parseDate(r.last_checked), feesFrom: r.fees_checked_from || '', addedAt: parseDate(r.added_on),
       fees, platforms: {}, menu: [],
     });
   }
@@ -885,6 +885,7 @@ function demoData() {
     }
     return { id: `demo${i}`, name, suburb, address: `${10 + Math.floor(rand() * 400)} ${pick(['King St', 'Enmore Rd', 'Marrickville Rd', 'Illawarra Rd', 'Addison Rd'])}, ${suburb}`,
              cuisine, emoji, hue, photo: '', tier, ratings, source, checkedAt, feesFrom: 'King St, Newtown',
+             addedAt: i >= 13 ? new Date(now - (i - 11) * 4 * day) : null,
              lat: clat + (rand() - 0.5) * 0.008, lng: clng + (rand() - 0.5) * 0.01, pickup: rand() > 0.1,
              fees, platforms: {}, menu };
   }));
@@ -1511,22 +1512,47 @@ function renderResults() {
 }
 
 // Horizontal rows above the full list, like the delivery apps' home screens. Shown only when nothing is
-// filtered or searched, and a row needs at least two restaurants. Order and badges never change prices.
+// filtered or searched. A row needs at least two restaurants (one for "Order again"). Rows never change
+// prices or the "cheapest" labels; the sponsored restaurant is always labelled.
+const NEW_DAYS = 30;
 function carouselRows(list, fr, feat) {
   const f = state.filters;
   if (f.cuisine !== 'All' || f.price !== 'any' || f.rating !== '0' || f.favs || f.deals || list.length < 3) return '';
-  const row = (title, sub, items) => items.length < 2 ? '' : `<section class="car-row" aria-label="${esc(title)}">
+  const row = (title, sub, items, min = 2) => items.length < min ? '' : `<section class="car-row" aria-label="${esc(title)}">
     <div class="car-head"><div><h2>${esc(title)}</h2><p class="muted">${esc(sub)}</p></div>
       <div class="car-nav"><button data-car="prev" aria-label="Scroll ${esc(title)} back">‹</button><button data-car="next" aria-label="Scroll ${esc(title)} forward">›</button></div></div>
     <div class="carousel">${items.slice(0, 10).map(x => cardView(x.r, x.sponsor)).join('')}</div>
   </section>`;
+  const byId = new Map(list.map(r => [r.id, r]));
+  // Order again: restaurants ordered from (most recent first), then favourites.
+  const againIds = [...new Set([...profile.orders.slice().reverse().map(o => o.restaurantId), ...profile.favs])].filter(id => byId.has(id));
+  const again = againIds.map(id => ({ r: byId.get(id) }));
   const featured = [...(fr ? [{ r: fr, sponsor: feat }] : []), ...list.filter(r => r !== fr && userDeals(r).length).map(r => ({ r }))];
-  const savings = list.map(r => ({ r, pct: avgSaving(r).pct || 0 })).filter(x => x.pct >= 0.05).sort((a, b) => b.pct - a.pct);
+  const sv = new Map(list.map(r => [r.id, avgSaving(r)]));
+  const savings = list.filter(r => (sv.get(r.id).pct || 0) >= 0.05).sort((a, b) => sv.get(b.id).pct - sv.get(a.id).pct).map(r => ({ r }));
+  const direct = list.filter(r => sv.get(r.id).best === 'direct' && (sv.get(r.id).pct || 0) > 0).sort((a, b) => sv.get(b.id).pct - sv.get(a.id).pct).map(r => ({ r }));
   const popular = list.map(r => ({ r, n: combinedRating(r).count })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
+  // Cheapest by cuisine: the two cuisines with the most restaurants, ranked by their cheapest main.
+  const lowest = r => {
+    const items = r.menu.flatMap(sec => sec.items), mains = items.filter(it => it.prices.instore >= 12);
+    const ps = (mains.length ? mains : items).map(it => cheapestItemPrice(r, it)?.price).filter(p => p != null);
+    return ps.length ? Math.min(...ps) : null;
+  };
+  const counts = {};
+  for (const r of list) counts[r.cuisine] = (counts[r.cuisine] || 0) + 1;
+  const cuisineRows = Object.entries(counts).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([c]) =>
+    row(`Cheapest ${c}`, 'Ranked by the lowest-priced main, the cheapest way to order',
+      list.filter(r => r.cuisine === c).map(r => ({ r, p: lowest(r) })).filter(x => x.p != null).sort((a, b) => a.p - b.p))).join('');
+  const cutoff = Date.now() - NEW_DAYS * 864e5;
+  const fresh = list.filter(r => r.addedAt && r.addedAt.getTime() >= cutoff).sort((a, b) => b.addedAt - a.addedAt).map(r => ({ r }));
   const closest = list.map(r => ({ r, km: distTo(r) })).filter(x => x.km != null).sort((a, b) => a.km - b.km);
-  return row('Featured', 'Deals and partner restaurants', featured)
+  return row('Order again', 'Your recent orders and favourites', again, 1)
+    + row('Featured', 'Deals and partner restaurants', featured)
     + row('Biggest savings', 'Where ordering the cheapest way saves the most', savings)
+    + (direct.length === savings.length && direct.every((x, i) => x.r === savings[i].r) ? '' : row('Order direct and save', 'Skip the apps: order on their own site or app', direct))
     + row('Most popular', 'The most reviewed places near you', popular)
+    + cuisineRows
+    + row('New on Dinkum', `Added in the last ${NEW_DAYS} days`, fresh)
     + row('Closest to you', 'Quickest to deliver or pick up', closest);
 }
 
