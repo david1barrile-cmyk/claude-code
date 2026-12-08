@@ -183,6 +183,10 @@ header.top .wrap { display: flex; align-items: center; gap: 8px; height: 60px; }
 .save-badge .pb { background: var(--brand-ink); color: #fff; border-color: var(--brand-ink); }
 .save-badge.pick .pb { background: var(--brand-ink); color: #fff; border-color: var(--brand-ink); }
 .save-badge.none { background: rgba(10,18,30,.72); color: #fff; font-weight: 700; font-size: 13px; }
+.fee-chip { position: absolute; left: 10px; top: 46px; display: inline-flex; gap: 4px; align-items: center; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: #fff; color: #1d5f96; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+.fee-chip svg { width: 12px; height: 12px; }
+.fee-chip.close { background: #fcefe6; color: #8a3a0c; }
+.fee-chip.app { background: #eef2f6; color: #33475b; }
 .deal-chip { position: absolute; right: 10px; bottom: 10px; display: inline-flex; gap: 4px; align-items: center; background: var(--warn); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 7px; }
 :root[data-theme="dark"] .deal-chip { color: #1a0d05; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .deal-chip { color: #1a0d05; } }
@@ -408,6 +412,37 @@ button.ob, button.ob-pick { cursor: pointer; }
 .ob-meter .base { position: absolute; inset: 0 auto 0 0; background: var(--brand); opacity: .55; }
 .ob.sel .ob-meter .base { opacity: 1; }
 .ob-meter .extra { position: absolute; top: 0; bottom: 0; background: var(--warn); opacity: .85; }
+.ob-meter .fee { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, var(--warn) 0 3px, transparent 3px 6px); opacity: .7; }
+.lg-fee { background: repeating-linear-gradient(135deg, var(--warn) 0 2px, transparent 2px 4px); border: 1px solid var(--warn); box-sizing: border-box; }
+.ob-amt small { font-weight: 500; font-size: 12px; color: var(--muted); }
+.promo-tag { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--text); background: var(--surface-2); border-radius: 999px; padding: 3px 10px; }
+.promo-tag .ico { width: 12px; height: 12px; }
+.verdict { display: flex; flex-direction: column; gap: 4px; border-radius: 14px; padding: 14px; margin: 4px 0 10px; background: var(--surface-2); font-size: 13.5px; }
+.verdict b { font-size: 18px; line-height: 1.25; }
+.verdict .vtag { align-self: flex-start; font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 2px 9px; background: var(--surface); color: var(--muted); }
+.verdict.sure { background: var(--brand-ink); color: #f4f7fb; }
+.verdict.sure span:not(.vtag) { color: #c9d8e8; }
+.verdict.sure .vtag { background: var(--brand); color: var(--brand-ink); }
+.verdict.close { background: var(--warn-soft); }
+.verdict.close .vtag { background: var(--warn); color: #fff; }
+:root[data-theme="dark"] .verdict.sure { background: #0b1d38; border: 1px solid var(--border); }
+details.est { font-size: 13px; background: var(--brand-soft); border-radius: 12px; padding: 9px 12px; margin-top: 10px; }
+details.est summary { cursor: pointer; font-weight: 600; }
+details.est p { margin: 6px 0 0; color: var(--muted); }
+.promo-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+.seg { display: flex; gap: 8px; flex-wrap: wrap; }
+.seg label { flex: 1; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span { display: block; text-align: center; padding: 10px 8px; border: 1px solid var(--border); border-radius: 10px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+.seg input:checked + span { border: 2px solid var(--brand); background: var(--brand-soft); padding: 9px 7px; }
+.seg input:focus-visible + span { outline: 3px solid var(--brand); outline-offset: 2px; }
+.pc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pc-row .field[hidden] { display: none; }
+.pc-row .field input { min-width: 0; width: 100%; box-sizing: border-box; }
+.ob-pick .ob-who { flex: none; }
+#pcResult { margin-top: 14px; }
+.pc-save { display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin-top: 12px; }
+.pc-save input { width: 18px; height: 18px; accent-color: var(--brand); }
 .ob-amt { font-weight: 800; text-align: right; }
 .ob-why { grid-column: 1 / -1; font-size: 11.5px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
 .ob-why .cheap { font-size: 10.5px; font-weight: 800; color: var(--brand-ink); background: var(--brand); border-radius: 5px; padding: 0 6px; }
@@ -712,6 +747,7 @@ function restaurantsFromCSV(restRows, menuRows, modRows = []) {
         serviceMin: d.serviceMin, smallOrder: d.smallOrder, smallFee: d.smallFee,
         radius: num(r[`${k}_radius_km`]) ?? d.radius,
         url: r[`${k}_url`] || '',
+        feeSet: num(r[`${k}_delivery_fee`]) !== null,   // false: the fee shown is our placeholder, not theirs
       };
     }
     const ratings = [];
@@ -756,6 +792,7 @@ function promotionsFromCSV(rows) {
     value: num(p.value) ?? 0, minOrder: num(p.min_order) ?? 0, maxDiscount: num(p.max_discount),
     item: p.item || '', membersOnly: yes(p.members_only), newOnly: yes(p.new_customers_only),
     starts: parseDate(p.starts), ends: parseDate(p.ends), desc: p.description || '',
+    seenAt: parseDate(p.last_seen || p.seen_on || p.starts),
   }));
 }
 // Attach one modifier option to every item it applies to: an item name, "section:Name" or "all".
@@ -890,7 +927,7 @@ function demoData() {
     const fees = {
       ubereats: { ...DEFAULT_FEES.ubereats, delivery: pick([0.99, 1.99, 2.99, 3.99, 4.99]), url: '' },
       doordash: { ...DEFAULT_FEES.doordash, delivery: pick([0, 0.99, 1.99, 2.99, 3.99]), url: '' },
-      direct:   { ...DEFAULT_FEES.direct, delivery: pick([0, 3, 5, 6.5]), radius: pick([2, 3, 4]), url: '' },
+      direct:   { ...DEFAULT_FEES.direct, delivery: pick([0, 3, 5, 6.5]), radius: pick([2, 3, 4]), url: '', feeSet: true },
     };
     const [clat, clng] = SUBURBS[suburb];
     const menu = Object.entries(DEMO_MENUS[cuisine]).map(([section, items]) => ({
@@ -1230,9 +1267,23 @@ function ratingHtml(r) {
 /* ==================================================================
  * Promotions
  * ================================================================== */
+// Deals a diner checked with "Check a promo" (kept on this device for MY_PROMO_DAYS).
+const MY_PROMO_DAYS = 7;
+let myPromos = (store.get('myPromos', []) || []).map(p => ({ ...p, seenAt: new Date(p.seenAt), mine: true }))
+  .filter(p => Date.now() - p.seenAt < MY_PROMO_DAYS * 864e5);
+function saveMyPromo(p) {
+  myPromos = [...myPromos.filter(x => !(x.restaurantId === p.restaurantId && x.platform === p.platform)), { ...p, mine: true }];
+  store.set('myPromos', myPromos.map(x => ({ ...x, seenAt: +x.seenAt })));
+}
+function seenText(p) {
+  if (p.mine) return 'you checked it';
+  if (!p.seenAt) return '';
+  const d = Math.floor((new Date(new Date().toDateString()) - new Date(p.seenAt.toDateString())) / 864e5);
+  return d <= 0 ? 'seen today' : d === 1 ? 'seen yesterday' : `seen ${d} days ago`;
+}
 function promosFor(r, platform) {
   const now = new Date();
-  return state.promotions.filter(p => p.restaurantId === r.id && p.platform === platform &&
+  return [...state.promotions, ...myPromos].filter(p => p.restaurantId === r.id && p.platform === platform &&
     (!p.starts || p.starts <= now) && (!p.ends || p.ends >= new Date(now.toDateString())));
 }
 function promoLabel(p) {
@@ -1296,7 +1347,13 @@ function quote(r, lines, platform) {
   }
   const total = Math.max(0, subtotal + delivery + service + small - discount);
   const [e1, e2] = deliveryEta(km);
+  // Food after any deal, and the (estimated) fees on top. A free-delivery deal comes off the fees, not the food.
+  const feeDeal = promo && promo.type === 'free_delivery' ? discount : 0;
+  const food = r2(Math.max(0, subtotal - (discount - feeDeal))), fees = r2(Math.max(0, delivery + r2(service) + r2(small) - feeDeal));
+  // Only the restaurant's own delivery, with a fee we were given, has a total we can stand behind.
+  const fixed = platform === 'direct' && !!p.feeSet;
   return { available: true, subtotal: r2(subtotal), delivery, service: r2(service), small: r2(small), discount: r2(discount), promo, hints,
+           food, fees, fixed, feeUnknown: platform === 'direct' && !p.feeSet,
            total: r2(total), eta: `${e1}–${e2} min`, memberApplied, memberName: mem?.name,
            memberShortBy: isMember && !memberApplied ? r2(mem.minOrder - subtotal) : 0,
            menuInflation: instore ? subtotal / instore - 1 : 0, totalInflation: instore ? total / instore - 1 : 0, url: p.url };
@@ -1312,6 +1369,42 @@ function bestWay(r, lines = typicalLines(r)) {
   const quotes = Object.fromEntries(PKEYS.map(k => [k, quote(r, lines, k)]));
   const avail = PKEYS.filter(k => quotes[k].available).sort((a, b) => quotes[a].total - quotes[b].total);
   return { quotes, avail, best: avail[0], worst: avail[avail.length - 1], pickup: quotePickup(r, lines) };
+}
+/* Fee-proof verdict. App fees move with time, distance, cart size and deals, so the headline only claims
+ * what holds whatever they are: compare the surest way to order (pickup, or direct delivery with a known fee)
+ * with the app whose food, after any deal, is cheapest.
+ *   sure  – that food alone already costs more: "saves at least $X, whatever the fees"
+ *   close – the app's food is cheaper, but its fees would have to be under $X, and typical fees are higher
+ *   app   – typical fees are under that line, so the app may well be cheaper */
+const wayName = k => k === 'pickup' ? 'Pickup' : 'Ordering direct';
+function feeVerdict(b) {
+  const apps = b.avail.filter(k => k !== 'direct');
+  if (!apps.length) return null;
+  const sure = [];
+  if (b.pickup.available) sure.push({ k: 'pickup', total: b.pickup.total });
+  if (b.quotes.direct?.available && b.quotes.direct.fixed) sure.push({ k: 'direct', total: b.quotes.direct.total });
+  if (!sure.length) return null;
+  const s = sure.reduce((a, x) => x.total < a.total ? x : a);
+  const rival = apps.reduce((a, k) => b.quotes[k].food < b.quotes[a].food ? k : a), q = b.quotes[rival];
+  const same = apps.length > 1 && apps.every(k => Math.abs(b.quotes[k].food - q.food) < 0.005);
+  const base = { way: s.k, total: s.total, rival, rivalName: same ? apps.map(k => PLATFORMS[k].label).join(' and ') : PLATFORMS[rival].label,
+                 food: q.food, estFees: q.fees, promo: q.discount > 0 ? q.promo : null };
+  const gap = r2(q.food - s.total);
+  if (gap >= 0) return { ...base, kind: 'sure', save: gap };
+  return { ...base, kind: -gap < q.fees ? 'close' : 'app', under: r2(-gap) };
+}
+function verdictCard(v) {
+  if (!v) return '';
+  const after = v.promo ? ' after its deal' : '', where = v.way === 'pickup' ? 'to pick up' : 'delivered direct';
+  if (v.kind === 'sure') return `<div class="verdict sure"><span class="vtag">Whatever the fees</span>
+    <b>${v.save >= 0.5 ? `${wayName(v.way)} saves at least ${money(v.save)}` : `${wayName(v.way)} is the cheapest`}</b>
+    <span>On ${esc(v.rivalName)} the food alone is ${money(v.food)}${after}, before any fees.</span></div>`;
+  if (v.kind === 'close') return `<div class="verdict close"><span class="vtag">${v.promo ? 'Deal checked' : 'Close call'}</span>
+    <b>${wayName(v.way)} is cheaper unless ${esc(PLATFORMS[v.rival].label)} fees are under ${money(v.under)}</b>
+    <span>${money(v.total)} ${where}, ${money(v.food)} on ${esc(PLATFORMS[v.rival].label)}${after}. Fees there are usually about ${money(v.estFees)}.</span></div>`;
+  return `<div class="verdict app"><span class="vtag">${v.promo ? 'App deal' : 'Check the app'}</span>
+    <b>${esc(PLATFORMS[v.rival].label)} may be cheaper${v.promo ? ' with its deal' : ''}</b>
+    <span>With typical fees it's about ${money(v.food + v.estFees)}, against ${money(v.total)} ${where}. Check the total at their checkout.</span></div>`;
 }
 function findItem(r, id) { for (const s of r.menu) for (const it of s.items) if (it.id === id) return it; return null; }
 function findOption(it, oid) { for (const g of it?.groups || []) for (const o of g.options) if (o.id === oid) return o; return null; }
@@ -1663,6 +1756,16 @@ function saveBadge(r) {
   if (pc >= 1) return { cls: '', html: `${badge(a.best)} Save ${pc}%`, sr: `Cheapest via ${name}: menu items cost ${pc}% less on average than on ${a.vs}.` };
   return { cls: '', html: `${badge(a.best)} Cheapest`, sr: `Cheapest via ${name}, about the same menu prices as the other apps.` };
 }
+// Second chip under the badge: how sure the saving is once app fees are added (a typical order).
+const CHECK_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function feeChip(r) {
+  const v = feeVerdict(bestWay(r));
+  if (!v) return null;
+  const w = v.way === 'pickup' ? 'Pickup' : 'Direct';
+  if (v.kind === 'sure') return v.save >= 0.5 ? { cls: 'sure', html: `${CHECK_SVG}${w} wins whatever the fees`, sr: `${wayName(v.way)} is cheaper whatever the app fees.` } : null;
+  if (v.kind === 'close') return { cls: 'close', html: `${w} wins unless fees &lt; ${money(v.under)}`, sr: `${wayName(v.way)} is cheaper unless app fees are under ${money(v.under)}.` };
+  return { cls: 'app', html: v.promo ? 'App promo may win' : 'App may be cheaper', sr: `${PLATFORMS[v.rival].label} may be cheaper${v.promo ? ' with its deal' : ''}.` };
+}
 // Stand-in until a restaurant has a photo: a pattern in its cuisine's colours, slightly different for each restaurant.
 function cuisinePattern(r) {
   let h = 0; for (const c of r.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
@@ -1676,16 +1779,17 @@ function cuisinePattern(r) {
 const icon = (id, cls = 'ico') => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
 function cardView(r, sponsor) {
-  const km = distTo(r), deals = userDeals(r), f = freshness(r.source, r.checkedAt), sb = saveBadge(r), cr = combinedRating(r);
+  const km = distTo(r), deals = userDeals(r), f = freshness(r.source, r.checkedAt), sb = saveBadge(r), cr = combinedRating(r), fc = feeChip(r);
   const photo = safeUrl(r.photo)
     ? `<div class="photo" style="background-image:url('${esc(r.photo)}')" role="img" aria-label="${esc(r.name)}"></div>`
     : `<div class="photo pattern" style="background:${cuisinePattern(r)}" aria-hidden="true"><span>${r.emoji}</span></div>`;
   const dealPlatforms = [...new Set(deals.map(d => PLATFORMS[d.platform].label))].join(', ');
   return `<div class="card ${sponsor ? 'sponsored' : ''}">
-    <button class="open" data-open="${esc(r.id)}" ${sponsor ? `data-sponsor="${esc(sponsor.id)}"` : ''} aria-label="${esc(r.name)}${sponsor ? ' (sponsored)' : ''}. ${esc(sb.sr)}">
+    <button class="open" data-open="${esc(r.id)}" ${sponsor ? `data-sponsor="${esc(sponsor.id)}"` : ''} aria-label="${esc(r.name)}${sponsor ? ' (sponsored)' : ''}. ${esc(sb.sr)}${fc ? ' ' + esc(fc.sr) : ''}">
       <div class="photo-wrap">
         ${photo}
         <span class="save-badge ${sb.cls}" aria-hidden="true">${sb.html}</span>
+        ${fc ? `<span class="fee-chip ${fc.cls}" aria-hidden="true">${fc.html}</span>` : ''}
         ${deals.length ? `<span class="deal-chip" title="${esc(deals.map(promoLabel).join(' · '))}">${icon('i-tag')} ${deals.length === 1 ? 'Deal' : deals.length + ' deals'}<span class="sr"> on ${esc(dealPlatforms)}</span></span>` : ''}
         ${sponsor ? '<span class="sp-chip">Sponsored</span>' : ''}
       </div>
@@ -1824,21 +1928,28 @@ function orderBars(r, b, lines, mode) {
   const inst = lines.reduce((a, l) => a + unitPrice(r, l, 'instore').price * l.qty, 0);
   const hi = Math.max(inst, ...b.avail.map(k => quotes[k].total));
   const bar = k => {
-    const q = quotes[k], fees = r2(q.delivery + q.service + q.small);
+    const q = quotes[k], app = k !== 'direct';
+    // Apps: the food (after any deal) is firm, the fees aren't, so they show as "+ fees" and a hatched estimate.
+    // Direct: a total when we know their delivery fee, otherwise "+ delivery".
     const why = [];
     if (q.menuInflation > 0.004) why.push(`menu ${pct(q.menuInflation)}`);
-    why.push(fees ? `fees ${money(fees)}` : 'no fees');
+    if (app) why.push(q.fees ? `fees about ${money(q.fees)}` : 'no fees with this deal');
+    else if (q.feeUnknown) why.push('delivery fee not listed');
+    else why.push(q.delivery ? `includes ${money(q.delivery)} delivery` : 'free delivery');
     if (q.memberApplied) why.push(`✓ ${q.memberName}`);
-    if (q.discount) why.push(`🏷 −${money(q.discount)} deal`);
-    const bw = Math.min(inst, q.total) / hi * 100, ew = Math.max(0, q.total - inst) / hi * 100;
-    const cheapest = k === b.best && b.avail.length > 1, sel = cart && state.choice === k;
+    const firm = app || q.feeUnknown ? q.food : q.total, est = app ? q.fees : 0;
+    const bw = Math.min(inst, firm) / hi * 100, ew = Math.max(0, firm - inst) / hi * 100, fw = est / hi * 100;
+    const cheapest = k === b.best && b.avail.length > 1 && !q.feeUnknown, sel = cart && state.choice === k;
+    const deal = q.discount ? `<span class="promo-tag">${icon('i-tag')}${esc(promoLabel(q.promo))}${seenText(q.promo) ? ` · ${seenText(q.promo)}` : ''}</span>` : '';
+    const amt = app ? `${money(q.food)} <small>+ fees</small>` : q.feeUnknown ? `${money(q.food)} <small>+ delivery</small>` : money(q.total);
     const body = `<span class="ob-who">${cart ? '<span class="radio" aria-hidden="true"></span>' : ''}${badge(k)}</span>
-      <span class="ob-meter" aria-hidden="true"><span class="base" style="width:${bw.toFixed(1)}%"></span>${ew > 0.05 ? `<span class="extra" style="left:${bw.toFixed(1)}%;width:${ew.toFixed(1)}%"></span>` : ''}</span>
-      <span class="ob-amt">${money(q.total)}</span>
-      <span class="ob-why">${cheapest ? '<span class="cheap">Cheapest</span>' : ''}${esc(why.join(' · '))}<span class="sr"> on ${PLATFORMS[k].label}</span>${cart ? '<span class="chev" aria-hidden="true">▾</span>' : ''}</span>
+      <span class="ob-meter" aria-hidden="true"><span class="base" style="width:${bw.toFixed(1)}%"></span>${ew > 0.05 ? `<span class="extra" style="left:${bw.toFixed(1)}%;width:${ew.toFixed(1)}%"></span>` : ''}${fw > 0.05 ? `<span class="fee" style="left:${(bw + ew).toFixed(1)}%;width:${fw.toFixed(1)}%"></span>` : ''}</span>
+      <span class="ob-amt">${amt}</span>
+      <span class="ob-why">${cheapest ? `<span class="cheap">Cheapest${b.pickup.available ? ' delivery' : ''}</span>` : ''}${esc(why.join(' · '))}<span class="sr"> on ${PLATFORMS[k].label}</span>${cart ? '<span class="chev" aria-hidden="true">▾</span>' : ''}</span>
+      ${deal}
       ${sel ? `<span class="ob-detail">
         <span>Items</span><span>${money(q.subtotal)}</span>
-        <span>Delivery${q.memberApplied ? ` (${q.memberName})` : ' (est.)'}</span><span>${q.delivery ? money(q.delivery) : 'Free'}</span>
+        <span>Delivery${q.memberApplied ? ` (${q.memberName})` : ' (est.)'}</span><span>${q.feeUnknown ? 'Not listed' : q.delivery ? money(q.delivery) : 'Free'}</span>
         ${q.service ? `<span>Service fee${q.memberApplied ? ` (${q.memberName})` : ' (est.)'}</span><span>${money(q.service)}</span>` : ''}
         ${q.small ? `<span>Small-order fee (est.)</span><span>${money(q.small)}</span>` : ''}
         ${q.discount ? `<span class="disc">${esc(promoLabel(q.promo))}</span><span class="disc">−${money(q.discount)}</span>` : ''}
@@ -1858,7 +1969,7 @@ function orderBars(r, b, lines, mode) {
   const pick = !pk.available ? '' : cart
     ? `<button class="ob-pick${state.choice === 'pickup' ? ' sel' : ''}" role="radio" aria-checked="${state.choice === 'pickup'}" data-choose="pickup">${pickText}</button>`
     : `<div class="ob-pick">${pickText}</div>`;
-  const legend = `<div class="ob-legend" aria-hidden="true"><span><i class="lg-base"></i>In-store</span><span><i class="lg-extra"></i>Extra you pay</span></div>`;
+  const legend = `<div class="ob-legend" aria-hidden="true"><span><i class="lg-base"></i>In-store</span><span><i class="lg-extra"></i>Menu markup</span><span><i class="lg-fee"></i>Typical fees</span></div>`;
   return `${mode === 'cart' ? legend : ''}
     <div class="ob-list"${cart ? ' role="radiogroup" aria-label="How to order"' : ''}>${b.avail.map(bar).join('')}${na}${pick}</div>`;
 }
@@ -2234,10 +2345,13 @@ function renderCartBar(r, count) {
   const on = !!(r && count);
   document.body.classList.toggle('has-cartbar', on);
   const bar = $('#cartBar'); if (!on) { bar.innerHTML = ''; return; }
-  const b = bestWay(r, state.cart.lines);
+  const b = bestWay(r, state.cart.lines), v = feeVerdict(b);
   const choose = b.best || (b.pickup.available ? 'pickup' : null);
   let right = '', sr = '';
-  if (choose) {
+  if (v && v.kind === 'sure' && v.save >= 1) {
+    right = `Save $${Math.floor(v.save)}+`;
+    sr = `. ${wayName(v.way)} saves at least ${money(v.save)}, whatever the app fees`;
+  } else if (choose) {
     const total = choose === 'pickup' ? b.pickup.total : b.quotes[choose].total;
     const base = baselineFor(b, choose), save = base.total - total;
     if (base.kind !== 'none' && save >= 1) {
@@ -2263,7 +2377,9 @@ function renderCart() {
   }
   $('#cartTitle').textContent = r.name;
   const b = bestWay(r, cart.lines), quotes = b.quotes, pk = b.pickup;
-  if (!state.choice || (state.choice === 'pickup' ? !pk.available : !quotes[state.choice]?.available)) state.choice = b.best || (pk.available ? 'pickup' : null);
+  const v = feeVerdict(b), apps = b.avail.filter(k => k !== 'direct');
+  // Start on the way the verdict stands behind; otherwise the cheapest delivery.
+  if (!state.choice || (state.choice === 'pickup' ? !pk.available : !quotes[state.choice]?.available)) state.choice = (v && v.kind !== 'app' && v.way) || b.best || (pk.available ? 'pickup' : null);
   const instore = cart.lines.reduce((a, l) => a + unitPrice(r, l, 'instore').price * l.qty, 0);
 
   body.innerHTML = `
@@ -2271,18 +2387,26 @@ function renderCart() {
       <div class="qty"><button data-dec="${esc(l.key)}" aria-label="Remove one ${esc(it.name)}">−</button><b>${l.qty}</b><button data-inc="${esc(l.key)}" aria-label="Add one ${esc(it.name)}">+</button></div>
       <span style="flex:1">${esc(it.name)}${on.length ? `<br><small class="muted">${esc(on.join(', '))}</small>` : ''}</span><span>${money(unitPrice(r, l, 'instore').price * l.qty)} <small class="muted">in-store</small></span></div>`; }).join('')}
     <h3 class="compare-title">Compare this order</h3>
+    ${verdictCard(v)}
     <div class="cart-fresh">${cartFreshness(r)} · in-store ${money(r2(instore))}</div>
     ${orderBars(r, b, cart.lines, 'cart')}
-    <p style="font-size:12px" class="muted">Prices include GST. Before tip. Fees and deals change with your address and the time of day; check the total at checkout.</p>`;
+    ${apps.length ? `<details class="est"><summary>With typical fees (estimate)</summary>
+      <p>${apps.map(k => `${esc(PLATFORMS[k].label)} about ${money(b.quotes[k].total)}`).join(' · ')}. Fees change with time, distance, cart size and deals, so check the total at their checkout.</p></details>
+    <div class="promo-row"><span>Seeing a different deal in your app?</span><button class="minibtn" type="button" data-promo-check>Check a promo</button></div>` : ''}
+    <p style="font-size:12px" class="muted">Prices include GST. Before tip.</p>`;
 
   if (state.choice) {
     const total = state.choice === 'pickup' ? pk.total : quotes[state.choice].total;
     const base = baselineFor(b, state.choice);
     btn.disabled = false;
-    btn.textContent = state.choice === 'pickup' ? `Get directions · pay ${money(total)} in-store` : `Order via ${PLATFORMS[state.choice].label} · ${money(total)}`;
+    const q = quotes[state.choice];
+    btn.textContent = state.choice === 'pickup' ? `Get directions · pay ${money(total)} in-store`
+      : state.choice === 'direct' ? `Order direct · ${q.feeUnknown ? `${money(q.food)} + delivery` : money(total)}`
+      : `Order via ${PLATFORMS[state.choice].label} · ${money(q.food)} + fees`;
     const diff = base.total - total;
-    sav.textContent = base.kind === 'none' || diff <= 0.005 ? ''
-      : `You save ${money(diff)} vs ${base.kind === 'usual' ? `your usual ${PLATFORMS[base.platform].label}` : 'the most expensive app'}`;
+    sav.textContent = v && v.kind === 'sure' && v.way === state.choice && v.save >= 0.5 ? `You save at least ${money(v.save)}, whatever the app fees`
+      : base.kind === 'none' || diff <= 0.005 ? ''
+      : `You save about ${money(diff)} vs ${base.kind === 'usual' ? `your usual ${PLATFORMS[base.platform].label}` : 'the most expensive app'} (estimate)`;
   } else {
     btn.disabled = true; btn.textContent = 'No way to order everything in this cart'; sav.textContent = '';
   }
@@ -2376,6 +2500,8 @@ document.addEventListener('submit', async e => {
     changeQty(lineKey(sel.itemId, sel.opts), sel.qty, sel.opts);
     track('Add to cart', { options: sel.opts.length });
     toast(`Added ${sel.qty} × ${it.name} to your cart.`);
+  } else if (e.target.id === 'promoForm') {
+    savePromoCheck();
   } else if (e.target.id === 'dishForm') {
     const v = $('#dishInput').value.trim(); if (v) openDish(v);
   } else if (e.target.id === 'mismatchForm') {
@@ -2482,6 +2608,7 @@ document.addEventListener('click', async e => {
   else if (d.report) openReport(d.report.split('::')[0], d.report);
   else if (d.reportR) openReport(d.reportR, '');
   else if (d.closeDlg !== undefined) $('#dlg').close();
+  else if (d.promoCheck !== undefined) openPromoCheck();
   else if (d.skipMismatch !== undefined) { $('#dlg').close(); toast('Saved. Thanks for confirming your order.'); if (state.view === 'profile') rerenderInPlace(); }
   else if (d.confirmOrder) { const o = profile.orders.find(x => x.id === d.confirmOrder); if (o) { o.lastAsked = 0; showConfirm(o); } }
 });
@@ -2533,6 +2660,66 @@ document.addEventListener('click', e => {
   $('#dlg').close(); awaitingReturn = true;
   toast(`When you're back, tell us if you ordered so we can track your savings.`);
 });
+/* Check a promo: the diner types in the deal their app shows and sees whether it beats pickup or direct.
+ * Saving it applies it to this restaurant's comparisons on this device for MY_PROMO_DAYS. */
+function openPromoCheck() {
+  const r = state.restaurants.find(x => x.id === state.cart.restaurantId); if (!r) return;
+  const b = bestWay(r, state.cart.lines), apps = b.avail.filter(k => k !== 'direct'); if (!apps.length) return;
+  const seg = (name, opts, sel) => `<div class="seg" role="radiogroup">${opts.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}" ${v === sel ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
+  $('#dlg').innerHTML = `<form id="promoForm">
+    <h2>Check an app promo</h2>
+    <p class="muted" style="margin:0;font-size:14px">${esc(r.name)} · this cart</p>
+    <fieldset class="mod-group"><legend>App</legend>${seg('app', apps.map(k => [k, PLATFORMS[k].label]), apps.includes('ubereats') ? 'ubereats' : apps[0])}</fieldset>
+    <fieldset class="mod-group"><legend>Type of deal</legend>${seg('type', [['percent', '% off'], ['amount', '$ off'], ['free_delivery', 'Free delivery']], 'percent')}</fieldset>
+    <div class="pc-row"><label class="field" id="pcValueF"><span>Discount</span><input name="value" inputmode="decimal" placeholder="40%"></label>
+      <label class="field" id="pcCapF"><span>Up to</span><input name="cap" inputmode="decimal" placeholder="$15 (optional)"></label></div>
+    <label class="field"><span>Fees shown at their checkout (optional)</span><input name="fees" inputmode="decimal" placeholder="e.g. $7.49"></label>
+    <div class="verdict" id="pcResult" aria-live="polite"></div>
+    <label class="pc-save"><input type="checkbox" name="keep" checked> Use this deal in my comparisons for ${MY_PROMO_DAYS} days</label>
+    <div class="dlg-actions"><button class="btn" type="submit">Back to cart</button></div>
+  </form>`;
+  $('#dlg').showModal(); updatePromoCheck();
+}
+function promoFromForm() {
+  const f = new FormData($('#promoForm'));
+  const type = f.get('type'), value = num(f.get('value')), cap = num(f.get('cap')), fees = num(f.get('fees'));
+  return { platform: f.get('app'), type, value: type === 'free_delivery' ? 0 : value, maxDiscount: type === 'percent' ? cap : null, fees, keep: f.has('keep') };
+}
+function updatePromoCheck() {
+  const form = $('#promoForm'); if (!form) return;
+  const r = state.restaurants.find(x => x.id === state.cart.restaurantId), b = bestWay(r, state.cart.lines);
+  const p = promoFromForm(), q = b.quotes[p.platform], name = PLATFORMS[p.platform].label, out = $('#pcResult');
+  $('#pcValueF').hidden = p.type === 'free_delivery'; $('#pcCapF').hidden = p.type !== 'percent';
+  const sure = [b.pickup.available && { k: 'pickup', total: b.pickup.total }, b.quotes.direct?.available && b.quotes.direct.fixed && { k: 'direct', total: b.quotes.direct.total }].filter(Boolean);
+  if (!sure.length) { out.className = 'verdict app'; out.innerHTML = '<b>No pickup or direct price to compare with here.</b>'; return; }
+  const s = sure.reduce((a, x) => x.total < a.total ? x : a);
+  if (p.type !== 'free_delivery' && !p.value) { out.className = 'verdict'; out.innerHTML = `<span>Enter the deal to compare it with ${money(s.total)} ${s.k === 'pickup' ? 'to pick up' : 'delivered direct'}.</span>`; return; }
+  const sub = q.subtotal, off = p.type === 'percent' ? Math.min(sub * p.value / 100, p.maxDiscount ?? Infinity) : p.type === 'amount' ? Math.min(p.value, sub) : 0;
+  const food = r2(sub - off), baseFees = r2(q.delivery + q.service + q.small);
+  const fees = p.fees ?? (p.type === 'free_delivery' ? r2(baseFees - q.delivery) : baseFees);
+  if (p.fees != null) {
+    const t = r2(food + fees), d = r2(t - s.total);
+    out.className = `verdict ${d >= 0 ? 'sure' : 'app'}`;
+    out.innerHTML = d >= 0 ? `<b>${wayName(s.k)} is still ${money(d)} cheaper</b><span>${esc(name)} with this deal: ${money(food)} + ${money(fees)} = ${money(t)}</span>`
+      : `<b>${esc(name)} is ${money(-d)} cheaper with this deal</b><span>${money(food)} + ${money(fees)} = ${money(t)}, against ${money(s.total)} ${s.k === 'pickup' ? 'to pick up' : 'delivered direct'}</span>`;
+    return;
+  }
+  const gap = r2(food - s.total);
+  out.className = `verdict ${gap >= 0 ? 'sure' : gap + fees >= 0 ? 'close' : 'app'}`;
+  out.innerHTML = gap >= 0 ? `<b>${wayName(s.k)} still wins, whatever the fees</b><span>With this deal the food on ${esc(name)} is ${money(food)}, before fees.</span>`
+    : `<b>${wayName(s.k)} wins unless ${esc(name)} fees are under ${money(-gap)}</b><span>With this deal the food is ${money(food)}. Fees there are usually about ${money(fees)}; enter theirs to be sure.</span>`;
+}
+document.addEventListener('input', e => { if (e.target.closest('#promoForm')) updatePromoCheck(); });
+document.addEventListener('change', e => { if (e.target.closest('#promoForm')) updatePromoCheck(); });
+function savePromoCheck() {
+  const p = promoFromForm();
+  $('#dlg').close();
+  if (!p.keep || (p.type !== 'free_delivery' && !p.value)) return;
+  saveMyPromo({ restaurantId: state.cart.restaurantId, platform: p.platform, type: p.type, value: p.value || 0, minOrder: 0, maxDiscount: p.maxDiscount,
+    item: '', membersOnly: false, newOnly: false, starts: null, ends: null, desc: '', seenAt: new Date() });
+  track('Promo checked', { platform: p.platform, type: p.type });
+  rerenderInPlace(); toast('Deal added to your comparisons.');
+}
 function baselineFor(b, chosen) {
   const usual = profile.usualApp;
   if (usual && b.quotes[usual]?.available) return { platform: usual, total: b.quotes[usual].total, kind: 'usual' };

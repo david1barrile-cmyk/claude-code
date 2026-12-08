@@ -286,12 +286,40 @@ Deals live in `data/promotions.csv`, one row per deal:
 | `members_only` | `yes` / `no` | DashPass / Uber One only |
 | `new_customers_only` | `yes` / `no` | Only applied if the user says they're new to that app |
 | `starts`, `ends` | `2026-11-01` | Optional; expired deals disappear automatically |
+| `last_seen` | `2026-12-06` | Optional; shown as "seen 2 days ago" next to the deal |
 | `description` | `20% off orders over $30` | Optional; otherwise generated |
 
 In the cart, the best eligible deal per platform is applied (apps generally don't stack store
-offers), shown as a "Deal −$X" line. Near-misses show as hints: "Add $6.50 for 20% off", "New
+offers), shown as a tag on that app's row and a "−$X" line in its breakdown. Near-misses show as hints: "Add $6.50 for 20% off", "New
 DoorDash customers only". Deals change often, so record them at the same time as prices, and
 remember that apps also show personalised offers that differ between users.
+
+### Checking a promo in the cart
+
+App deals change all the time and are often personal, so the cart has **Check a promo**: the diner
+picks the app, the kind of deal (% off with an optional cap, $ off, or free delivery) and, if they like,
+the fees their app's checkout shows. The answer updates as they type: "Pickup is still $3.33 cheaper",
+"Pickup wins unless Uber Eats fees are under $4.16" or "Uber Eats is $2.10 cheaper with this deal".
+With **Use this deal in my comparisons** ticked, the deal is kept on that device for 7 days
+(`MY_PROMO_DAYS`) and shows on the app's row as "you checked it".
+
+## Fee-proof wording
+
+App fees move with the time, the distance, the cart size and deals, so Dinkum doesn't put a made-up
+fee into its headline. It compares the surest way to order (pickup, or direct delivery when the
+restaurant's `direct_delivery_fee` is filled in) with the app whose food, after any deal, is cheapest:
+
+| Verdict | When | Cart headline | Card chip |
+|---|---|---|---|
+| Sure | The app's food alone costs more | "Pickup saves at least $38.75" (*Whatever the fees*) | ✓ Pickup wins whatever the fees |
+| Close call | The app's food is cheaper, but by less than typical fees | "Pickup is cheaper unless Uber Eats fees are under $4.16" | Pickup wins unless fees < $4.16 |
+| App may win | Typical fees are smaller than the gap | "Uber Eats may be cheaper (with its deal)" | App (promo) may be cheaper |
+
+In the cart, app rows show the food price and **+ fees**, with the typical fees as a hatched part of
+the bar and in **With typical fees (estimate)**. A direct row whose delivery fee isn't in the sheet
+shows **+ delivery** ("delivery fee not listed") instead of claiming no fees, and isn't marked
+cheapest. The cart starts on the way the verdict stands behind, and the savings line under the button
+says "You save at least $X, whatever the app fees" when that's true; otherwise it's labelled an estimate.
 
 ## Spreadsheet columns
 
