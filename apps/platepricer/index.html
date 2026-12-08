@@ -1396,9 +1396,10 @@ function feeVerdict(b) {
 function verdictCard(v) {
   if (!v) return '';
   const after = v.promo ? ' after its deal' : '', where = v.way === 'pickup' ? 'to pick up' : 'delivered direct';
+  // Fees can only add to the app's price, but a deal we don't know about could take money off, so say so.
   if (v.kind === 'sure') return `<div class="verdict sure"><span class="vtag">Whatever the fees</span>
-    <b>${v.save >= 0.5 ? `${wayName(v.way)} saves at least ${money(v.save)}` : `${wayName(v.way)} is the cheapest`}</b>
-    <span>On ${esc(v.rivalName)} the food alone is ${money(v.food)}${after}, before any fees.</span></div>`;
+    <b>${v.save >= 0.5 ? `${wayName(v.way)} saves ${money(v.save)} or more` : `${wayName(v.way)} is the cheapest`}</b>
+    <span>On ${esc(v.rivalName)} the food alone is ${money(v.food)}${after}, before any fees. ${v.save >= 0.5 ? `Only an app deal worth more than ${money(v.save)} would change that.` : 'An app deal could change that.'}</span></div>`;
   if (v.kind === 'close') return `<div class="verdict close"><span class="vtag">${v.promo ? 'Deal checked' : 'Close call'}</span>
     <b>${wayName(v.way)} is cheaper unless ${esc(PLATFORMS[v.rival].label)} fees are under ${money(v.under)}</b>
     <span>${money(v.total)} ${where}, ${money(v.food)} on ${esc(PLATFORMS[v.rival].label)}${after}. Fees there are usually about ${money(v.estFees)}.</span></div>`;
@@ -1762,7 +1763,7 @@ function feeChip(r) {
   const v = feeVerdict(bestWay(r));
   if (!v) return null;
   const w = v.way === 'pickup' ? 'Pickup' : 'Direct';
-  if (v.kind === 'sure') return v.save >= 0.5 ? { cls: 'sure', html: `${CHECK_SVG}${w} wins whatever the fees`, sr: `${wayName(v.way)} is cheaper whatever the app fees.` } : null;
+  if (v.kind === 'sure') return v.save >= 0.5 ? { cls: 'sure', html: `${CHECK_SVG}${w} wins unless a deal &gt; $${Math.floor(v.save)}`, sr: `${wayName(v.way)} is cheaper whatever the app fees, unless an app deal is worth more than $${Math.floor(v.save)}.` } : null;
   if (v.kind === 'close') return { cls: 'close', html: `${w} wins unless fees &lt; ${money(v.under)}`, sr: `${wayName(v.way)} is cheaper unless app fees are under ${money(v.under)}.` };
   return { cls: 'app', html: v.promo ? 'App promo may win' : 'App may be cheaper', sr: `${PLATFORMS[v.rival].label} may be cheaper${v.promo ? ' with its deal' : ''}.` };
 }
@@ -2349,8 +2350,8 @@ function renderCartBar(r, count) {
   const choose = b.best || (b.pickup.available ? 'pickup' : null);
   let right = '', sr = '';
   if (v && v.kind === 'sure' && v.save >= 1) {
-    right = `Save $${Math.floor(v.save)}+`;
-    sr = `. ${wayName(v.way)} saves at least ${money(v.save)}, whatever the app fees`;
+    right = `Save $${Math.floor(v.save)}`;
+    sr = `. ${wayName(v.way)} saves ${money(v.save)} or more whatever the app fees, unless an app deal is bigger`;
   } else if (choose) {
     const total = choose === 'pickup' ? b.pickup.total : b.quotes[choose].total;
     const base = baselineFor(b, choose), save = base.total - total;
@@ -2404,7 +2405,7 @@ function renderCart() {
       : state.choice === 'direct' ? `Order direct · ${q.feeUnknown ? `${money(q.food)} + delivery` : money(total)}`
       : `Order via ${PLATFORMS[state.choice].label} · ${money(q.food)} + fees`;
     const diff = base.total - total;
-    sav.textContent = v && v.kind === 'sure' && v.way === state.choice && v.save >= 0.5 ? `You save at least ${money(v.save)}, whatever the app fees`
+    sav.textContent = v && v.kind === 'sure' && v.way === state.choice && v.save >= 0.5 ? `You save ${money(v.save)} or more, unless an app deal is bigger`
       : base.kind === 'none' || diff <= 0.005 ? ''
       : `You save about ${money(diff)} vs ${base.kind === 'usual' ? `your usual ${PLATFORMS[base.platform].label}` : 'the most expensive app'} (estimate)`;
   } else {
@@ -2706,7 +2707,7 @@ function updatePromoCheck() {
   }
   const gap = r2(food - s.total);
   out.className = `verdict ${gap >= 0 ? 'sure' : gap + fees >= 0 ? 'close' : 'app'}`;
-  out.innerHTML = gap >= 0 ? `<b>${wayName(s.k)} still wins, whatever the fees</b><span>With this deal the food on ${esc(name)} is ${money(food)}, before fees.</span>`
+  out.innerHTML = gap >= 0 ? `<b>${wayName(s.k)} still wins with this deal, whatever the fees</b><span>With this deal the food on ${esc(name)} is ${money(food)}, before fees.</span>`
     : `<b>${wayName(s.k)} wins unless ${esc(name)} fees are under ${money(-gap)}</b><span>With this deal the food is ${money(food)}. Fees there are usually about ${money(fees)}; enter theirs to be sure.</span>`;
 }
 document.addEventListener('input', e => { if (e.target.closest('#promoForm')) updatePromoCheck(); });

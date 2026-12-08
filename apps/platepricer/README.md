@@ -311,7 +311,7 @@ restaurant's `direct_delivery_fee` is filled in) with the app whose food, after 
 
 | Verdict | When | Cart headline | Card chip |
 |---|---|---|---|
-| Sure | The app's food alone costs more | "Pickup saves at least $38.75" (*Whatever the fees*) | ✓ Pickup wins whatever the fees |
+| Sure | The app's food alone costs more | "Pickup saves $38.75 or more" (*Whatever the fees*), plus "Only an app deal worth more than $38.75 would change that." | ✓ Pickup wins unless a deal > $38 |
 | Close call | The app's food is cheaper, but by less than typical fees | "Pickup is cheaper unless Uber Eats fees are under $4.16" | Pickup wins unless fees < $4.16 |
 | App may win | Typical fees are smaller than the gap | "Uber Eats may be cheaper (with its deal)" | App (promo) may be cheaper |
 
@@ -319,7 +319,10 @@ In the cart, app rows show the food price and **+ fees**, with the typical fees 
 the bar and in **With typical fees (estimate)**. A direct row whose delivery fee isn't in the sheet
 shows **+ delivery** ("delivery fee not listed") instead of claiming no fees, and isn't marked
 cheapest. The cart starts on the way the verdict stands behind, and the savings line under the button
-says "You save at least $X, whatever the app fees" when that's true; otherwise it's labelled an estimate.
+says "You save $X or more, unless an app deal is bigger" when that's true; otherwise it's labelled an estimate.
+No claim is unconditional: fees only add to an app's price, but a deal Dinkum doesn't know about can take money
+off, so the wording always names the deal size that would change the answer. Known deals (the promotions
+tab, or ones the diner checked) are already applied.
 
 ## Spreadsheet columns
 
