@@ -125,6 +125,7 @@ header.top .wrap { display: flex; align-items: center; gap: 8px; height: 60px; }
 .search input { flex: 1; border: 0; background: transparent; padding: 10px 0; outline: none; min-width: 0; }
 .ctl { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
 .ctl select { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); }
+.ctls { display: flex; gap: 8px; }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); }
 .seg button { border: 0; background: none; padding: 7px 12px; font-size: 14px; }
 .seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
@@ -500,8 +501,9 @@ dialog.modal h2 { margin: 0 0 4px; font-size: 19px; }
   #map { height: 420px; }
   .toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .toolbar .search, .toolbar .sg-wrap { grid-column: 1 / -1; }
+  .toolbar .ctls { grid-column: 1 / -1; display: grid; grid-template-columns: 1.3fr 1fr 1fr; }
   .toolbar .ctl { min-width: 0; }
-  .toolbar .ctl select { flex: 1; min-width: 0; }
+  .toolbar .ctl select { flex: 1; min-width: 0; width: 100%; }
   .toolbar .seg { justify-self: start; }
   .results-head { flex-direction: column; gap: 2px; }
 }
@@ -1441,10 +1443,11 @@ function browseView() {
             role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchList"></label>
         <ul class="suggest" id="searchList" role="listbox" aria-label="Suggestions" hidden></ul>
       </div>
-      <label class="ctl">Sort <select data-filter="sort">${[['best', 'Top rated'], ['cheapest', 'Cheapest to order'], ['closest', 'Closest'], ['priceLow', 'Price: $ to $$$$'], ['priceHigh', 'Price: $$$$ to $'], ['fresh', 'Freshest prices']].map(([v, l]) => opt(v, l, f.sort)).join('')}</select></label>
-      <label class="ctl">Suburb <select data-filter="suburb">${opt('All', 'All', f.suburb)}${suburbs().map(s => opt(s, s, f.suburb)).join('')}</select></label>
-      <label class="ctl">Price <select data-filter="price">${opt('any', 'Any', f.price)}${[1, 2, 3, 4].map(t => opt(t, dollars(t), f.price)).join('')}</select></label>
-      <label class="ctl">Rating <select data-filter="rating">${[['0', 'Any'], ['4', '4.0+'], ['4.5', '4.5+']].map(([v, l]) => opt(v, l, f.rating)).join('')}</select></label>
+      <div class="ctls">
+        <label class="ctl"><span class="sr">Sort by</span><select data-filter="sort">${[['best', 'Top rated'], ['cheapest', 'Cheapest'], ['closest', 'Closest'], ['priceLow', '$ to $$$$'], ['priceHigh', '$$$$ to $'], ['fresh', 'Freshest prices']].map(([v, l]) => opt(v, l, f.sort)).join('')}</select></label>
+        <label class="ctl"><span class="sr">Price</span><select data-filter="price">${opt('any', 'Price', f.price)}${[1, 2, 3, 4].map(t => opt(t, dollars(t), f.price)).join('')}</select></label>
+        <label class="ctl"><span class="sr">Rating</span><select data-filter="rating">${[['0', 'Rating'], ['4', '4.0+ stars'], ['4.5', '4.5+ stars']].map(([v, l]) => opt(v, l, f.rating)).join('')}</select></label>
+      </div>
       <div class="seg" role="group" aria-label="View"><button data-layout="list" aria-pressed="${state.layout === 'list'}">List</button><button data-layout="map" aria-pressed="${state.layout === 'map'}">Map</button></div>
     </div>
     <div class="chips" role="toolbar" aria-label="Filters">
