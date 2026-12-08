@@ -179,7 +179,7 @@ Per-sponsor impressions and clicks are the numbers to show advertisers. Order cl
   the header cart button on phones, leaves room at the bottom of the page, and pop-up messages sit
   above it.
 - **Home page:** headline, the tagline "Fair dinkum prices for your takeaway in the Inner West", then one
-  big number: "Delivery apps charge N% more than in-store in <suburb>" (the visitor's suburb once they've
+  big number: "Apps charge N% more than in-store in <suburb>" (the visitor's suburb once they've
   given an address, otherwise the suburb with the most restaurants). Then the address box as the one main
   action, "Use my location", and a small "or compare a dish →" link to the dish page. Below that:
   **App markup by neighbourhood**, one line per suburb in the style of a menu item's price strip, with a
@@ -188,7 +188,8 @@ Per-sponsor impressions and clicks are the numbers to show advertisers. Order cl
   the dearest; all lines share one scale. Then three "How it works" steps, the line "We never take your
   order or your payment", and "Own a restaurant? Get listed free" (set `LISTING_URL` at the top of
   `index.html`; empty shows "Sign-up opens soon"). The DashPass and Uber One buttons in the header appear
-  only after the home page.
+  only after the home page. On wide screens (1000 px and up) the home page is two columns: headline,
+  stat and address on the left, the neighbourhood card on the right, and the steps across the bottom.
 - **Search with suggestions** (home page, restaurant list and dish page) replaces the cuisine and
   popular-dish tag rows. On the home page it sits under the address box ("or compare prices"); an
   empty box there lists the cuisines, and Enter opens the dish comparison. As you type, it suggests **Cuisines**, **Dishes** (with how many restaurants have them)

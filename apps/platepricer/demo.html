@@ -114,6 +114,19 @@ header.top .wrap { display: flex; align-items: center; gap: 8px; height: 60px; }
 .hiw-steps small { color: var(--muted); font-size: 13px; }
 .hero .hiw p { margin: 18px auto 0; font-size: 14px; }
 .hero .hiw-trust { color: var(--text); font-weight: 600; }
+/* Wide screens: headline and address on the left, the neighbourhood proof beside them, steps below. */
+@media (min-width: 1000px) {
+  .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); column-gap: 64px; text-align: left; align-items: start; }
+  .hero > * { grid-column: 1; }
+  .hero h1 { font-size: 54px; }
+  .hero p, .hero .tagline { margin-left: 0 !important; }
+  .hero .lp-stat { margin: 0 0 26px; font-size: 22px; }
+  .hero .addr-form { margin-left: 0; max-width: 100%; }
+  .hero .saved-addrs { justify-content: flex-start; }
+  .hero .lp-dish { justify-self: start; }
+  .hero .nb-card { grid-column: 2; grid-row: 1 / span 6; margin: 8px 0 0; max-width: none; padding: 20px 22px; }
+  .hero .hiw { grid-column: 1 / -1; margin-top: 56px; max-width: none; text-align: center; }
+}
 @media (max-width: 640px) {
   .hiw-steps { grid-template-columns: 1fr; gap: 8px; }
   .hiw-steps li { display: grid; grid-template-columns: 34px 1fr; column-gap: 10px; padding: 10px 12px; }
@@ -633,6 +646,7 @@ const SUBURBS = {
   Stanmore: [-33.8940, 151.1640], Erskineville: [-33.9020, 151.1860], Camperdown: [-33.8880, 151.1770],
   Petersham: [-33.8945, 151.1550], 'Dulwich Hill': [-33.9050, 151.1390], 'St Peters': [-33.9100, 151.1800],
   Sydenham: [-33.9160, 151.1670], Tempe: [-33.9230, 151.1600], Lewisham: [-33.8960, 151.1470],
+  Leichhardt: [-33.8836, 151.1566],
 };
 const CUISINE_STYLE = {
   Thai: ['🍜', 140], Vietnamese: ['🍲', 100], Italian: ['🍝', 4], Pizza: ['🍕', 10], Chinese: ['🥟', 0],
@@ -1393,7 +1407,7 @@ function markupStat() {
   if (!apps.length) return '';
   const avg = apps.reduce((a, b) => a + b, 0) / apps.length;
   if (avg < 0.05) return '';
-  return `<p class="lp-stat">Delivery apps charge <b>${Math.round(avg * 100)}% more</b> than in-store in ${esc(row.sub)}</p>`;
+  return `<p class="lp-stat">Apps charge <b>${Math.round(avg * 100)}% more</b> than in-store in ${esc(row.sub)}</p>`;
 }
 
 function howItWorks() {
