@@ -102,17 +102,13 @@ header.top .wrap { display: flex; align-items: center; gap: 8px; height: 60px; }
 .lp-demo { max-width: 460px; margin: 36px auto 0; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 9px; }
 .lp-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; }
 .lp-head span { color: var(--muted); font-size: 13px; }
-.lp-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) 64px; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; }
-.lp-row .pb { justify-self: start; }
-.lp-m { height: 12px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
-.lp-m span { display: block; height: 100%; border-radius: 6px; background: var(--warn); opacity: .85; width: var(--w); animation: lp-grow 1.2s cubic-bezier(.2,.7,.2,1) var(--d) both; }
-.lp-row.best .lp-m span { background: var(--brand); opacity: 1; }
-.lp-v { text-align: right; font-weight: 800; }
-.lp-row.best .lp-v { color: var(--brand-text); }
 .lp-note { font-size: 12px; color: var(--muted); }
 .lp-note b { color: var(--warn); }
-@keyframes lp-grow { from { width: 0; } to { width: var(--w); } }
-@media (prefers-reduced-motion: reduce) { .lp-m span { animation: none; } }
+.nb-card { gap: 2px; }
+.nb-row.strip2 { grid-template-columns: 86px minmax(0, 1fr) 52px; max-width: none; padding-top: 4px; }
+.nb-row + .nb-row { border-top: 1px solid var(--border); }
+.nb-name { font-weight: 700; font-size: 14px; padding-bottom: 12px; line-height: 1.2; }
+.nb-name small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); }
 .panel { max-width: 520px; margin: 48px auto; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 24px; box-shadow: var(--shadow); }
 .panel h2 { margin: 0 0 4px; font-size: 22px; }
 .check { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; margin-top: 10px; cursor: pointer; }
@@ -1382,30 +1378,54 @@ function landingView() {
   </section>`;
 }
 
-// One dish compared across the apps, delivered (fees included). Taken from the loaded menus: the dish
-// (a main, $14+) with the biggest gap between the cheapest and dearest app. Falls back to a labelled example.
+// Average app markup by neighbourhood: one line per suburb, like the price strip on a menu item. Each dot is
+// a platform's average menu price over the in-store price, across every dish priced in that suburb (a
+// platform needs at least 3 priced dishes there). Menu prices only; the apps' fees come on top.
 function landingExample() {
-  let pick = null;
-  for (const r of state.restaurants) for (const sec of r.menu) for (const it of sec.items) {
-    if (it.prices.instore < 14) continue;   // a main, so the example is a realistic order rather than a lone drink
-    const line = { key: lineKey(it.id, defaultOpts(it)), itemId: it.id, opts: defaultOpts(it), qty: 1 };
-    const rows = PKEYS.filter(k => r.platforms[k]).map(k => [k, quote(r, [line], k)]).filter(([, q]) => q.available);
-    if (rows.length < 2) continue;
-    const totals = rows.map(([, q]) => q.total), gap = (Math.max(...totals) - Math.min(...totals)) / it.prices.instore;
-    if (!pick || gap > pick.gap) pick = { r, it, rows, gap };
+  const bySub = new Map();
+  for (const r of state.restaurants) if (r.suburb) { if (!bySub.has(r.suburb)) bySub.set(r.suburb, []); bySub.get(r.suburb).push(r); }
+  const rows = [];
+  let dishes = 0;
+  for (const [sub, rs] of bySub) {
+    const items = rs.flatMap(r => r.menu.flatMap(sec => sec.items)).filter(it => it.prices.instore > 0);
+    let marks = [];
+    for (const k of PKEYS) {
+      const v = items.filter(it => it.prices[k] != null).map(it => it.prices[k] / it.prices.instore - 1);
+      if (v.length >= 3) marks.push({ ks: [k], p: v.reduce((a, b) => a + b, 0) / v.length });
+    }
+    if (!marks.length) continue;
+    marks = marks.sort((a, b) => a.p - b.p).reduce((acc, m) => { const last = acc[acc.length - 1]; if (last && Math.abs(last.p - m.p) < 0.005) last.ks.push(...m.ks); else acc.push(m); return acc; }, []);
+    rows.push({ sub, n: rs.length, marks });
+    dishes += items.length;
   }
-  const rows = pick
-    ? pick.rows.map(([k, q]) => ({ k, total: q.total })).sort((a, b) => a.total - b.total)
-    : [{ k: 'direct', total: 22.50 }, { k: 'doordash', total: 28.20 }, { k: 'ubereats', total: 31.40 }];
-  const title = pick ? `${pick.it.name}, ${pick.r.suburb || pick.r.name}` : 'Pad Thai, Enmore';
-  const hi = Math.max(...rows.map(x => x.total));
-  const label = pick
-    ? `${state.dataSource === 'demo' ? 'From the demo restaurants' : `At ${pick.r.name}`}. One serving, delivered, fees included.`
-    : 'Example. One serving, delivered, fees included.';
-  return `<div class="lp-demo" role="img" aria-label="${esc(`${title}, delivered: ` + rows.map(x => `${PLATFORMS[x.k].label} ${money(x.total)}`).join(', '))}">
-    <div class="lp-head"><b>${esc(title)}</b><span>delivered</span></div>
-    ${rows.map((x, i) => `<div class="lp-row${i === 0 ? ' best' : ''}" aria-hidden="true">${badge(x.k)}<span class="lp-m"><span style="--w:${(x.total / hi * 100).toFixed(1)}%;--d:${i * 0.15}s"></span></span><span class="lp-v">${money(x.total)}</span></div>`).join('')}
-    <div class="lp-note">${esc(label)}${rows.length > 1 ? ` <b>${money(rows[rows.length - 1].total - rows[0].total)}</b> between the cheapest and dearest app.` : ''}</div>
+  if (!rows.length) return '';
+  rows.sort((a, b) => b.n - a.n || a.sub.localeCompare(b.sub));
+  const label = p => p < 0.005 ? 'same' : pct(p);
+  // One scale for every line, so the neighbourhoods can be compared by eye.
+  const hi = Math.max(0.05, ...rows.flatMap(r => r.marks.map(m => m.p))), GAP = 18;
+  const line = ({ sub, n, marks }) => {
+    const xs = marks.map(m => Math.max(0, m.p) / hi * 100);
+    for (let i = 1; i < xs.length; i++) xs[i] = Math.max(xs[i], xs[i - 1] + GAP);
+    if (xs[xs.length - 1] > 100) { xs[xs.length - 1] = 100; for (let i = xs.length - 2; i >= 0; i--) xs[i] = Math.min(xs[i], xs[i + 1] - GAP); }
+    let prev = -100, raised = false;
+    const dots = marks.map((m, i) => {
+      const x = Math.max(0, xs[i]);
+      raised = x - prev < 30 && !raised; prev = x;
+      return `<span class="mk2${i === 0 ? ' best' : ''}${raised ? ' raise' : ''}" style="left:${x.toFixed(1)}%"><span class="p">${label(m.p)}</span><i></i><b>${m.ks.map(k => k === 'direct' ? 'DIR' : PLATFORMS[k].short).join('·')}</b></span>`;
+    }).join('');
+    const worst = marks[marks.length - 1].p;
+    const sr = `${sub}: on average ` + marks.map(m => `${m.ks.map(k => PLATFORMS[k].label).join(' and ')} ${m.p < 0.005 ? 'the same as in-store' : pct(m.p) + ' over in-store'}`).join(', ') + '.';
+    return `<div class="strip2 nb-row" role="img" aria-label="${esc(sr)}">
+      <span class="nb-name">${esc(sub)}<small>${n} place${n === 1 ? '' : 's'}</small></span>
+      <div class="track2" aria-hidden="true">${dots}</div>
+      ${worst >= 0.05 ? `<span class="upto">up to<b>${pct(worst)}</b></span>` : '<span></span>'}
+    </div>`;
+  };
+  const from = state.dataSource === 'demo' ? ' from the demo restaurants' : '';
+  return `<div class="lp-demo nb-card">
+    <div class="lp-head"><b>App markup by neighbourhood</b><span>vs in-store</span></div>
+    ${rows.slice(0, 6).map(line).join('')}
+    <div class="lp-note">Average menu markup across ${dishes} dishes${from}. The left end of each line is the in-store price. App fees add more.</div>
   </div>`;
 }
 

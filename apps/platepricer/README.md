@@ -178,10 +178,11 @@ Per-sponsor impressions and clicks are the numbers to show advertisers. Order cl
   the usual app or the priciest app), or the cheapest total when the saving is under $1. It replaces
   the header cart button on phones, leaves room at the bottom of the page, and pop-up messages sit
   above it.
-- **Home page:** headline, tagline, address search, and one comparison instead of explainer text: a
-  main dish ($14+) from the loaded menus with the biggest gap between apps, shown as bars that grow
-  when the page opens (one serving, delivered, fees included). With no restaurants yet it shows a
-  labelled example.
+- **Home page:** headline, tagline, address search, and one comparison instead of explainer text:
+  **App markup by neighbourhood**, one line per suburb in the style of a menu item's price strip. Each
+  dot is a platform's average menu price over the in-store price, across every dish priced in that
+  suburb (a platform needs 3 priced dishes there), with "up to" the dearest. All lines share one scale so
+  suburbs compare by eye. Menu prices only; app fees add more. With no priced dishes it's hidden.
 - **Search with suggestions** (home page, restaurant list and dish page) replaces the cuisine and
   popular-dish tag rows. On the home page it sits under the address box ("or compare prices"); an
   empty box there lists the cuisines, and Enter opens the dish comparison. As you type, it suggests **Cuisines**, **Dishes** (with how many restaurants have them)
