@@ -135,6 +135,17 @@ header.top .wrap { display: flex; align-items: center; gap: 8px; height: 60px; }
 .results-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 6px 0 12px; }
 .results-head h2 { margin: 0; font-size: 20px; letter-spacing: -.01em; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; padding-bottom: 32px; }
+.car-row { margin: 8px 0 22px; }
+.car-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.car-head h2 { margin: 0; font-size: 20px; letter-spacing: -.01em; }
+.car-head p { margin: 2px 0 0; font-size: 13px; }
+.car-nav { display: flex; gap: 6px; flex: none; }
+.car-nav button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+.car-nav button:hover { background: var(--surface-2); }
+.carousel { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 12px; scrollbar-width: thin; overscroll-behavior-x: contain; }
+.carousel > .card { flex: 0 0 260px; scroll-snap-align: start; }
+.carousel .photo { height: 130px; }
+@media (max-width: 640px) { .car-nav { display: none; } .carousel > .card { flex-basis: 78%; } }
 .card { position: relative; display: flex; flex-direction: column; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); transition: transform .12s; }
 .card:hover { transform: translateY(-2px); }
 .card .open { all: unset; cursor: pointer; display: flex; flex-direction: column; flex: 1; }
@@ -1490,10 +1501,33 @@ function renderResults() {
     const feat = pickSponsor('featured', list);
     const fr = feat && list.find(r => r.id === feat.restaurantId);
     const rest = fr ? list.filter(r => r !== fr) : list;
-    el.innerHTML = head + bannerHtml + dishes + `<div class="grid">${fr ? cardView(fr, feat) : ''}${rest.map(r => cardView(r)).join('') || (fr ? '' : '<div class="empty">No restaurants match those filters.</div>')}</div>`;
+    const rows = !q ? carouselRows(list, fr, feat) : '';
+    const allHead = rows ? `<div class="results-head"><h2>All restaurants <span class="muted" style="font-weight:500">(${list.length})</span></h2>
+      ${state.loc?.approx ? `<span class="muted" style="font-size:13px">Distances are approximate${state.loc.unknown ? ' (address not found)' : ''}</span>` : ''}</div>` : head;
+    el.innerHTML = bannerHtml + rows + allHead + dishes + `<div class="grid">${fr ? cardView(fr, feat) : ''}${rest.map(r => cardView(r)).join('') || (fr ? '' : '<div class="empty">No restaurants match those filters.</div>')}</div>`;
     if (fr) seen(feat);
   }
   if (banner) seen(banner);
+}
+
+// Horizontal rows above the full list, like the delivery apps' home screens. Shown only when nothing is
+// filtered or searched, and a row needs at least two restaurants. Order and badges never change prices.
+function carouselRows(list, fr, feat) {
+  const f = state.filters;
+  if (f.cuisine !== 'All' || f.price !== 'any' || f.rating !== '0' || f.favs || f.deals || list.length < 3) return '';
+  const row = (title, sub, items) => items.length < 2 ? '' : `<section class="car-row" aria-label="${esc(title)}">
+    <div class="car-head"><div><h2>${esc(title)}</h2><p class="muted">${esc(sub)}</p></div>
+      <div class="car-nav"><button data-car="prev" aria-label="Scroll ${esc(title)} back">‹</button><button data-car="next" aria-label="Scroll ${esc(title)} forward">›</button></div></div>
+    <div class="carousel">${items.slice(0, 10).map(x => cardView(x.r, x.sponsor)).join('')}</div>
+  </section>`;
+  const featured = [...(fr ? [{ r: fr, sponsor: feat }] : []), ...list.filter(r => r !== fr && userDeals(r).length).map(r => ({ r }))];
+  const savings = list.map(r => ({ r, pct: avgSaving(r).pct || 0 })).filter(x => x.pct >= 0.05).sort((a, b) => b.pct - a.pct);
+  const popular = list.map(r => ({ r, n: combinedRating(r).count })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
+  const closest = list.map(r => ({ r, km: distTo(r) })).filter(x => x.km != null).sort((a, b) => a.km - b.km);
+  return row('Featured', 'Deals and partner restaurants', featured)
+    + row('Biggest savings', 'Where ordering the cheapest way saves the most', savings)
+    + row('Most popular', 'The most reviewed places near you', popular)
+    + row('Closest to you', 'Quickest to deliver or pick up', closest);
 }
 
 // Average menu saving: on the platform with the lowest prices across the menu, how much less each item
@@ -2279,6 +2313,7 @@ document.addEventListener('change', e => {
 document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return;
   const d = t.dataset;
+  if (d.car) { const c = t.closest('.car-row')?.querySelector('.carousel'); if (c) c.scrollBy({ left: (d.car === 'next' ? 1 : -1) * c.clientWidth * 0.85, behavior: 'smooth' }); return; }
   if (t.id === 'home') { state.view = state.loc ? 'browse' : 'landing'; render(); }
   else if (t.id === 'addrPill') { state.view = 'landing'; render(); }
   else if (t.id === 'profileBtn') { state.view = 'profile'; render(); }
