@@ -231,8 +231,13 @@ Per-sponsor impressions and clicks are the numbers to show advertisers. Order cl
 
 ## Ordering and savings tracking
 
-Uber Eats and DoorDash have no public ordering API, so **Order** opens the restaurant's page
-there (`<platform>_url`), and the user adds the items in that app. Pickup opens Google Maps directions.
+Uber Eats and DoorDash have no public ordering API, so the cart can't be carried over. Instead,
+**Order** opens a hand-off sheet: the order as a checklist to tick off while re-adding it (with each
+line's price on that platform), a **Copy order** button, and one button to the restaurant's own store
+page there (`<platform>_url`). On phones, Uber Eats and DoorDash store links open in their app when it's
+installed, where people are already logged in. A link that's only the platform's home page (or blank)
+falls back to a search for the restaurant on that platform, and the sheet says so; for direct, the
+restaurant's website or a web search. Pickup opens Google Maps directions.
 
 Dinkum then asks whether the order went through:
 - When the user comes back to the tab (or opens Dinkum again within 24 hours): "Did you place your
@@ -304,7 +309,7 @@ sensible defaults.
 | `pickup` | `yes` / `no` (default yes) |
 | `google_rating`, `google_reviews`, `ubereats_rating`, `ubereats_reviews`, `doordash_rating`, `doordash_reviews` | Any you have |
 | `price_source`, `last_checked`, `fees_checked_from` | `manual` or `pos`; date (`2026-11-03` or `03/11/2026`); the address you checked fees from |
-| `<platform>_url` | Where the Order button goes (`ubereats`, `doordash`, `direct`) |
+| `<platform>_url` | The restaurant's own store page on each platform (`ubereats`, `doordash`, `direct`); blank or a home page = a search for it |
 | `<platform>_delivery_fee`, `<platform>_service_fee_pct` | Blank = default estimate |
 | `<platform>_radius_km` | Delivery radius; defaults 6 km for the apps, 3 km for direct |
 | `added_on` | Optional. The day the restaurant joined; within 30 days it appears in "New on Dinkum" |

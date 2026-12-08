@@ -488,6 +488,13 @@ dialog.modal::backdrop { background: rgba(5,15,30,.45); }
 dialog.modal h2 { margin: 0 0 4px; font-size: 19px; }
 .dlg-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 .dlg-actions .btn { width: 100%; }
+.dlg-actions a.btn { display: flex; justify-content: center; text-decoration: none; box-sizing: border-box; }
+.ho-list { list-style: none; padding: 0; margin: 14px 0 0; border-top: 1px solid var(--border); }
+.ho-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 15px; }
+.ho-list label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.ho-list input { width: 20px; height: 20px; accent-color: var(--brand); flex: none; }
+.ho-list input:checked + span { text-decoration: line-through; color: var(--muted); }
+.ho-note { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
 .field { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; font-size: 14px; }
 .field input, .field select, .field textarea { padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
 .field textarea { min-height: 64px; resize: vertical; }
@@ -2454,11 +2461,14 @@ document.addEventListener('click', async e => {
                     est: state.choice === 'pickup' ? { subtotal: total } : (({ subtotal, delivery, service, small, discount }) => ({ subtotal, delivery, service, small, discount }))(b.quotes[state.choice]) };
     profile.orders.push(order); saveProfile();
     track('Order click', { platform: state.choice, restaurant: r.name });
-    const url = state.choice === 'pickup'
-      ? (r.lat != null ? `https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}` : '')
-      : safeUrl(r.platforms[state.choice]?.url);
+    if (state.choice !== 'pickup') { openHandoff(r, state.choice, state.cart.lines); return; }
+    const url = r.lat != null ? `https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}` : '';
     if (url) { awaitingReturn = true; window.open(url, '_blank', 'noopener'); toast(`When you're back, tell us if you ordered so we can track your savings.`); }
-    else { toast(`No ${state.choice === 'pickup' ? 'map location' : PLATFORMS[state.choice].label + ' link'} for ${r.name} yet (add one in restaurants.csv).`); setTimeout(askAboutOrder, 1500); }
+    else { toast(`No map location for ${r.name} yet.`); setTimeout(askAboutOrder, 1500); }
+  }
+  else if (t.id === 'hoCopy') {
+    const text = decodeURIComponent(d.copy || '');
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast('Order copied. Paste it into notes if it helps.'), () => toast("Copying isn't available here. Use the list above."));
   }
   else if (d.oc) answerOrder(d.oid, d.oc);
   else if (d.dishQ) openDish(d.dishQ);
@@ -2480,6 +2490,49 @@ document.addEventListener('click', async e => {
  * Savings only count as "confirmed" when the user says yes.
  * ================================================================== */
 let awaitingReturn = false;
+
+// The link for a restaurant on a platform. A store page counts; a platform's home page doesn't, so it
+// falls back to a search for the restaurant on that platform (one more tap to pick the store). On phones,
+// Uber Eats and DoorDash store links open in their app when it's installed, where people are logged in.
+function storeLink(r, k) {
+  const raw = safeUrl(r.platforms[k]?.url);
+  let path = '';
+  try { if (raw) path = new URL(raw).pathname.replace(/^\/(au|en-au|en)(?=\/|$)/i, '').replace(/\/+$/, ''); } catch {}
+  if (raw && path) return { url: raw, exact: true };
+  const name = encodeURIComponent(r.name);
+  if (k === 'ubereats') return { url: `https://www.ubereats.com/au/search?q=${name}`, exact: false };
+  if (k === 'doordash') return { url: `https://www.doordash.com/search/store/${name}/`, exact: false };
+  return { url: raw || `https://www.google.com/search?q=${encodeURIComponent(`${r.name} ${r.suburb} order online`)}`, exact: false };
+}
+// Before leaving for the app or the restaurant's site: the order as a checklist to tick off while re-adding
+// it, a Copy button, and one link to the restaurant's own page on that platform.
+function openHandoff(r, k, lines) {
+  const poss = /s$/i.test(r.name) ? `${r.name}'` : `${r.name}'s`;
+  const link = storeLink(r, k), direct = k === 'direct', where = direct ? `${poss} site` : PLATFORMS[k].label;
+  const rows = lines.map(l => {
+    const it = findItem(r, l.itemId), opts = optionNames(r, l), p = unitPrice(r, l, k).price;
+    return { text: `${l.qty} × ${it ? it.name : 'Item'}${opts.length ? ` (${opts.join(', ')})` : ''}`, price: p == null ? '' : money(p * l.qty) };
+  });
+  const copy = encodeURIComponent(`${r.name}\n${rows.map(x => x.text).join('\n')}`);
+  const dlg = $('#dlg');
+  dlg.innerHTML = `<div class="handoff">
+    <h2>Add these on ${esc(where)}</h2>
+    <p class="muted" style="margin:0;font-size:14px">${esc(r.name)} · tick them off as you go</p>
+    <ul class="ho-list">${rows.map(x => `<li><label><input type="checkbox"><span>${esc(x.text)}</span></label><span class="muted">${x.price}</span></li>`).join('')}</ul>
+    ${link.exact ? '' : `<p class="ho-note">We don't have ${esc(poss)} exact ${direct ? 'ordering page' : esc(PLATFORMS[k].label) + ' page'} yet, so this opens ${direct && safeUrl(r.platforms.direct?.url) ? 'their website' : 'a search for it'}.</p>`}
+    <div class="dlg-actions">
+      <a class="btn" id="hoGo" href="${esc(link.url)}" target="_blank" rel="noopener">${direct ? `Open ${esc(poss)} ordering page` : `Open ${esc(r.name)} on ${esc(PLATFORMS[k].label)}`}</a>
+      <button class="btn secondary" type="button" id="hoCopy" data-copy="${copy}">Copy order</button>
+      <button class="btn secondary" type="button" data-close-dlg>Back to cart</button>
+    </div>
+  </div>`;
+  dlg.showModal();
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('#hoGo')) return;
+  $('#dlg').close(); awaitingReturn = true;
+  toast(`When you're back, tell us if you ordered so we can track your savings.`);
+});
 function baselineFor(b, chosen) {
   const usual = profile.usualApp;
   if (usual && b.quotes[usual]?.available) return { platform: usual, total: b.quotes[usual].total, kind: 'usual' };
