@@ -1,14 +1,29 @@
 {
-  "_readme": "Your league's own prospect notes and values (see rookies.example.json). value is on KeepTradeCut's 0-10,000 dynasty scale and is used ahead of the ranking sites when pricing rookie picks. For reference (Dec 2026 market): Ja'Marr Chase ~9,000, Malik Nabers ~6,200, Jeremiyah Love (2026 1.01) ~5,500, a generic 2027 early 1st ~5,250. draftYear limits an entry to that class.",
+  "_readme": "Your league's own prospect notes and values (see rookies.example.json). value is on KeepTradeCut's 0-10,000 dynasty scale and prices rookie picks ahead of the ranking sites. draftYear limits an entry to that class. 2027 values (Dec 10, 2026): order is a consensus of December superflex rookie rankings and mocks (Clutch Dynasty, The Big Board, DraftSharks, RotoBaller, Dynasty Nerds, DLF) checked against NFL mock drafts; values are anchored on what this league's 2026 rookie draft slots are worth today (1.01 Love ~5,500, 1.02 Tate ~4,400, rest of round 1 ~1,500-3,800, round 2 ~750-2,700, round 3 ~150-1,300) and on market pick prices (2027 early 1st ~5,250, late 1st ~2,550, 2nds ~1,100-1,700, 3rds ~600-830), with a premium for a class rated stronger than 2026. Jeremiah Smith is the league's own call: above Lamb and St. Brown, below Chase and Smith-Njigba.",
   "players": [
-    {
-      "name": "Jeremiah Smith",
-      "pos": "WR",
-      "college": "Ohio State",
-      "draftYear": 2027,
-      "value": 7500,
-      "rank": 1,
-      "notes": "Consensus best WR prospect in years. Valued just above CeeDee Lamb and Amon-Ra St. Brown, below Ja'Marr Chase and Jaxon Smith-Njigba."
-    }
+    { "name": "Jeremiah Smith", "pos": "WR", "college": "Ohio State", "draftYear": 2027, "value": 7500, "rank": 1, "notes": "Consensus 1.01 and a top NFL pick. Valued just above CeeDee Lamb and Amon-Ra St. Brown, below Ja'Marr Chase and Jaxon Smith-Njigba." },
+    { "name": "Drew Mestemaker", "pos": "QB", "college": "Oklahoma State", "draftYear": 2027, "value": 5600, "rank": 2, "notes": "Most common QB1 on NFL boards and a contender for the No. 1 overall pick. Superflex 1.02 in most December rankings." },
+    { "name": "Charlie Becker", "pos": "WR", "college": "Indiana", "draftYear": 2027, "value": 5100, "rank": 3, "notes": "WR2 behind Smith on nearly every board (No. 2 at DraftSharks, Clutch and The Big Board)." },
+    { "name": "Arch Manning", "pos": "QB", "college": "Texas", "draftYear": 2027, "value": 4500, "rank": 4, "notes": "Superflex top 5, but some mocks assume he returns to Texas. Watch the mid-January early-entry deadline." },
+    { "name": "Jadan Baugh", "pos": "RB", "college": "Florida", "draftYear": 2027, "value": 4100, "rank": 5, "notes": "Consensus RB1 (Kiper's top back); seen as the safest back in the class." },
+    { "name": "Julian Sayin", "pos": "QB", "college": "Ohio State", "draftYear": 2027, "value": 3700, "rank": 6, "notes": "Most common 1.03 in The Big Board's mock simulations." },
+    { "name": "Darian Mensah", "pos": "QB", "college": "Miami", "draftYear": 2027, "value": 3400, "rank": 7, "notes": "No. 3 at Clutch Dynasty; a top-5 NFL QB on Kiper's board." },
+    { "name": "Dante Moore", "pos": "QB", "college": "Oregon", "draftYear": 2027, "value": 3100, "rank": 8, "notes": "Often a 1.02 in simulations before his injury; discounted until his status is clear." },
+    { "name": "Cam Coleman", "pos": "WR", "college": "Texas", "draftYear": 2027, "value": 2500, "rank": 9, "notes": "Wide range: No. 6 at DraftSharks, much lower at RotoBaller." },
+    { "name": "CJ Carr", "pos": "QB", "college": "Notre Dame", "draftYear": 2027, "value": 2300, "rank": 10, "notes": "Kiper's QB2." },
+    { "name": "Ryan Coleman-Williams", "pos": "WR", "college": "Alabama", "draftYear": 2027, "value": 2100, "rank": 11, "notes": "Frequent 1.06 in The Big Board's mocks; No. 9 at Footballguys." },
+    { "name": "Nate Frazier", "pos": "RB", "college": "Georgia", "draftYear": 2027, "value": 1950, "rank": 12, "notes": "Kiper's RB3; common late-first in 12-team superflex mocks." },
+    { "name": "Trey'Dez Green", "pos": "TE", "college": "LSU", "draftYear": 2027, "value": 1800, "rank": 13, "notes": "Consensus TE1. This league starts 2 TE, which the league-adjusted layer accounts for." },
+    { "name": "Nick Marsh", "pos": "WR", "college": "Indiana", "draftYear": 2027, "value": 1650, "rank": 14, "notes": "Becker's teammate; late-first in some 12-team mocks." },
+    { "name": "Bryant Wesco Jr.", "pos": "WR", "college": "Clemson", "draftYear": 2027, "value": 1500, "rank": 15, "notes": "Second-round headliner in summer superflex mocks." },
+    { "name": "Kewan Lacy", "pos": "RB", "college": "Ole Miss", "draftYear": 2027, "value": 1400, "rank": 16, "notes": "Was a 1.05 in some mocks; out for the season with a second shoulder injury, so heavily discounted." },
+    { "name": "Austin Simmons", "pos": "QB", "college": "Missouri", "draftYear": 2027, "value": 1250, "rank": 17, "notes": "Kiper's QB4; some mocks assume he returns to school." },
+    { "name": "Justice Haynes", "pos": "RB", "college": "Georgia Tech", "draftYear": 2027, "value": 1150, "rank": 18, "notes": "Consistently an early-to-mid second-rounder (2.01-2.10)." },
+    { "name": "Ahmad Hardy", "pos": "RB", "college": "Missouri", "draftYear": 2027, "value": 1050, "rank": 19, "notes": "Second-round back in recent mocks." },
+    { "name": "Trinidad Chambliss", "pos": "QB", "college": "Ole Miss", "draftYear": 2027, "value": 950, "rank": 20, "notes": "Day-2 NFL QB; superflex depth." },
+    { "name": "Nyck Harbor", "pos": "WR", "college": "South Carolina", "draftYear": 2027, "value": 850, "rank": 21, "notes": "Size/speed profile; second-round superflex mocks." },
+    { "name": "LJ Martin", "pos": "RB", "college": "BYU", "draftYear": 2027, "value": 750, "rank": 22, "notes": "Kiper's RB2, but a senior who can return to school; late-second in rookie mocks." },
+    { "name": "Jamari Johnson", "pos": "TE", "college": "Oregon", "draftYear": 2027, "value": 700, "rank": 23, "notes": "TE2 in the class." },
+    { "name": "TJ Moore", "pos": "WR", "college": "Clemson", "draftYear": 2027, "value": 650, "rank": 24, "notes": "Second-round superflex mock range." }
   ]
 }
