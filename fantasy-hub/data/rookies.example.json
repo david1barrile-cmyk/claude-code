@@ -1,5 +1,5 @@
 {
-  "_readme": "Optional. Copy to data/rookies.json (or set ROOKIE_NOTES) to add your own scouting notes or prospects the ranking sites don't list yet. Every field except name is optional. rank only matters for players no source ranks.",
+  "_readme": "Optional. Copy to data/rookies.json (or set ROOKIE_NOTES) to add your own scouting notes or prospects the ranking sites don't list yet. Every field except name is optional. rank only matters for players no source ranks. value (KTC 0-10,000 scale) is your own trade value for the prospect and prices rookie picks ahead of the ranking sites. draftYear limits an entry to one class.",
   "players": [
     {
       "name": "Example Prospect",
@@ -8,6 +8,8 @@
       "age": 21.2,
       "height": 73,
       "weight": 195,
+      "draftYear": 2027,
+      "value": 3500,
       "rank": 30,
       "comps": "Field-stretching X receiver",
       "notes": "Your league's own write-up goes here.",

@@ -1,0 +1,14 @@
+{
+  "_readme": "Your league's own prospect notes and values (see rookies.example.json). value is on KeepTradeCut's 0-10,000 dynasty scale and is used ahead of the ranking sites when pricing rookie picks. For reference (Dec 2026 market): Ja'Marr Chase ~9,000, Malik Nabers ~6,200, Jeremiyah Love (2026 1.01) ~5,500, a generic 2027 early 1st ~5,250. draftYear limits an entry to that class.",
+  "players": [
+    {
+      "name": "Jeremiah Smith",
+      "pos": "WR",
+      "college": "Ohio State",
+      "draftYear": 2027,
+      "value": 7000,
+      "rank": 1,
+      "notes": "Consensus best WR prospect in years. Valued above every recent 1.01 and the Nabers / Nacua tier, below established stars like Chase."
+    }
+  ]
+}

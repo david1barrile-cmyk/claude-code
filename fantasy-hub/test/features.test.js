@@ -110,3 +110,20 @@ test('pitch decks: proposed trades from the analyzer, and pick what-ifs', async 
     assert.equal(w.coverage.grade, null);
   }
 });
+
+test('rookie board: your own prospect value is scored and priced ahead of KTC', async () => {
+  const { buildBoard, prospectValue } = await import('../lib/rookies.js');
+  const board = buildBoard({ season: 2027,
+    ktcRookies: [{ name: 'Top Guy', pos: 'WR', value: 9900, rank: 1, draftYear: 2027 }, { name: 'Next Guy', pos: 'RB', value: 6000, rank: 2, draftYear: 2027 }],
+    notes: [{ name: 'Top Guy', pos: 'WR', value: 7000, draftYear: 2027 }, { name: 'Old Guy', pos: 'WR', value: 5000, draftYear: 2026 }] });
+  const top = board.find((r) => r.name === 'Top Guy');
+  assert.equal(prospectValue(top), 7000);
+  assert.equal(top.sources.KTC.value, 9900);
+  assert.ok(!board.some((r) => r.name === 'Old Guy'), 'notes for another class are skipped');
+});
+
+test('expectedPick: a locked slot can carry the locked weight', async () => {
+  const { expectedPick, LOCKED_WEIGHT } = await import('../lib/picklink.js');
+  const r = expectedPick({ round: 1, chances: [{ slot: 1, p: 1 }], board: [{ name: 'A', pos: 'WR', slug: 'a', value: 7000 }], n: 8, market: 5000, weight: LOCKED_WEIGHT });
+  assert.equal(r.value, Math.round(0.85 * 7000 + 0.15 * 5000));
+});

@@ -549,8 +549,8 @@ async function viewTrades($) {
 const linkedNote = (l) => {
   if (!l?.outcomes?.length) return '';
   const top = l.outcomes[0];
-  const tip = `Likely outcomes:\n${l.outcomes.slice(0, 5).map((o) => `${o.label} ${o.prospect.name} (${o.prospect.pos}): ${o.prob}%`).join('\n')}\n\nProspect-linked ${l.linked.toLocaleString()}${l.market != null ? `, market ${l.market.toLocaleString()}` : ''} → league-adjusted ${l.value.toLocaleString()} (${Math.round(l.weight * 100)}% prospect-linked)`;
-  return ` <span class="small muted" title="${esc(tip)}">→ ${esc(top.label)} ${esc(top.prospect.name)} (${top.prob}%)</span>`;
+  const tip = `Likely outcomes:\n${l.outcomes.slice(0, 5).map((o) => `${o.label} ${o.prospect.name} (${o.prospect.pos}): ${o.prob}%`).join('\n')}\n\nProspect-linked ${l.linked.toLocaleString()}${l.market != null ? `, market ${l.market.toLocaleString()}` : ''} → league-adjusted ${l.value.toLocaleString()} (${Math.round(l.weight * 100)}% prospect-linked${l.locked ? ', slot locked' : ''})${l.outcomes.some((o) => o.prospect.manual) ? '\nProspect values marked by you in data/rookies.json are used ahead of KTC.' : ''}`;
+  return ` <span class="small muted" title="${esc(tip)}">→ ${esc(top.label)} ${esc(top.prospect.name)} (${l.locked ? 'locked' : `${top.prob}%`})</span>`;
 };
 const shiftTxt = (adj, pos) => {
   const sh = adj?.shifts?.KTC?.[pos];
@@ -693,14 +693,14 @@ function renderBoard(el, d, posF) {
     ${d.board.some((r) => r.adjRank) ? `<section class="span-12 row" style="justify-content:space-between"><div class="seg" id="rk-vals"><button data-v="" class="${adjMode ? '' : 'on'}">Market ranking</button><button data-v="adj" class="${adjMode ? 'on' : ''}">League-adjusted</button></div>
       <span class="small muted">${adjMode ? 'Re-ranked for this league: values shifted by replacement level at each position (fewer QBs start here, more TEs). "Market #" shows the original rank.' : 'Switch to League-adjusted to re-rank for this league\'s lineup and size.'}</span></section>` : ''}
     ${card(posF ? `${posF} rankings` : adjMode ? 'Big board: league-adjusted' : 'Big board', `<div class="scroll"><table id="bb">
-      <thead><tr><th class="num" data-sort>#</th>${adjMode ? '<th class="num" data-sort>Market #</th>' : ''}<th data-sort>Prospect</th><th data-sort>College</th><th class="num" data-sort>Age</th><th class="num">Size</th><th data-sort>Tier</th><th class="num" data-sort>KTC</th><th class="num" data-sort title="FantasyPros overall rank among all players">FP ECR</th><th class="num" data-sort>Score</th></tr></thead>
+      <thead><tr><th class="num" data-sort>#</th>${adjMode ? '<th class="num" data-sort>Market #</th>' : ''}<th data-sort>Prospect</th><th data-sort>College</th><th class="num" data-sort>Age</th><th class="num">Size</th><th data-sort>Tier</th><th class="num" data-sort title="KeepTradeCut value, or your own value where data/rookies.json sets one">Value</th><th class="num" data-sort title="FantasyPros overall rank among all players">FP ECR</th><th class="num" data-sort>Score</th></tr></thead>
       <tbody>${rows.map((r) => `<tr><td class="rank num" data-v="${adjMode ? r.adjRank : r.rank}">${adjMode ? r.adjRank : r.rank}</td>${adjMode ? `<td class="num small" data-v="${r.rank}">#${r.rank} ${r.rank > r.adjRank ? `<span class="up">▲${r.rank - r.adjRank}</span>` : r.rank < r.adjRank ? `<span class="down">▼${r.adjRank - r.rank}</span>` : ''}</td>` : ''}
         <td><a href="#/rookie/${esc(r.slug)}"><b>${esc(r.name)}</b></a><br><small>${posTag(r.pos)} <span class="muted">${r.pos}${r.posRank}</span></small></td>
         <td>${esc(r.college || '—')}</td><td class="num">${fmt(r.age)}</td><td class="num small">${height(r.height)}${r.weight ? ` · ${r.weight}` : ''}</td><td>${tierChip(r.tier)}</td>
-        <td class="num" data-v="${r.sources.KTC?.value ?? -1}">${r.sources.KTC ? `${r.sources.KTC.value.toLocaleString()} <span class="muted small">#${r.sources.KTC.rank}</span>` : '—'}</td>
+        <td class="num" data-v="${r.sources.Manual?.value ?? r.sources.KTC?.value ?? -1}">${r.sources.Manual ? `${r.sources.Manual.value.toLocaleString()} <span class="muted small" title="Your own value from data/rookies.json">yours</span>` : r.sources.KTC ? `${r.sources.KTC.value.toLocaleString()} <span class="muted small">#${r.sources.KTC.rank}</span>` : '—'}</td>
         <td class="num" data-v="${r.sources.DP?.ecr ?? 9999}">${r.sources.DP?.ecr ? Math.round(r.sources.DP.ecr) : '—'}</td>
         <td class="num" data-v="${adjMode ? r.adjScore : r.score}"><span style="display:inline-block;width:60px;height:8px;border-radius:4px;background:var(--surface-2);vertical-align:middle;margin-right:6px;overflow:hidden"><span style="display:block;height:100%;width:${adjMode ? r.adjScore : r.score}%;background:${POS4[r.pos]}"></span></span>${fmt(adjMode ? r.adjScore : r.score, 0)}</td></tr>`).join('')}</tbody></table></div>
-      <p class="small muted">Score = each source's value scaled to its #1 rookie (=100), averaged. FP ECR = FantasyPros overall rank via DynastyProcess.</p>`, { span: 12 })}
+      <p class="small muted">Score = each source's value scaled to its #1 rookie (=100), averaged. Value = KeepTradeCut, or your own number ("yours") from data/rookies.json, which also prices rookie picks. FP ECR = FantasyPros overall rank via DynastyProcess.</p>`, { span: 12 })}
   </div>`;
   sortableTable(document.getElementById('bb'));
   el.querySelectorAll('#rk-vals button').forEach((b) => b.addEventListener('click', () => {
@@ -756,6 +756,7 @@ async function viewRookie($, slug) {
       <h1>${esc(r.name)}</h1><div class="muted">${d.season} rookie class · ${esc(r.tier)}${r.comps ? ` · Comp: ${esc(r.comps)}` : ''}</div></div></div>
       <div class="hero-stats">
         <div><b>#${r.rank}</b><span>Consensus rank</span></div><div><b>${r.pos}${r.posRank}</b><span>Position rank</span></div>
+        ${r.sources.Manual ? `<div><b>${r.sources.Manual.value.toLocaleString()}</b><span>Your value · prices picks</span></div>` : ''}
         <div><b>${r.sources.KTC ? r.sources.KTC.value.toLocaleString() : '—'}</b><span>KTC value${r.sources.KTC?.rank ? ` · #${r.sources.KTC.rank}` : ''}</span></div>
         <div><b>${r.sources.DP?.ecr ? Math.round(r.sources.DP.ecr) : '—'}</b><span>FantasyPros ECR</span></div>
         <div><b>${fmt(r.score, 0)}</b><span>Board score</span></div>

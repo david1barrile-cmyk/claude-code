@@ -9,13 +9,18 @@
 //      k-th prospect.
 //   3. Expected value = sum over slots of P(slot) x (league-adjusted) value of that prospect.
 // Prospect rankings and NFL landing spots are still uncertain, so the result is blended with
-// the market pick value: 50/50 before the NFL Draft, 90/10 after it.
+// the market pick value: 50/50 before the NFL Draft, 90/10 after it. Once the slot is locked
+// (the regular season is over), only the prospect is uncertain, so it counts 85% even before
+// the NFL Draft. Your own prospect values (data/rookies.json) are used ahead of KTC's.
 import { cached } from './cache.js';
 import { getOdds } from './odds.js';
-import { getRookieBoard } from './rookies.js';
+import { getRookieBoard, prospectValue } from './rookies.js';
 import { getValueHub } from './valuehub.js';
 import { draftSeason, projectedOrder, leaguePicks } from './picks.js';
 import { shiftValue } from './leagueadjust.js';
+
+/** Share of a locked pick's value that comes from the prospect, before the NFL Draft. */
+export const LOCKED_WEIGHT = 0.85;
 
 /** Chance of each draft slot (1..n) for every original roster, from the simulation. */
 export function slotChances(teams, odds) {
@@ -46,7 +51,7 @@ export function expectedPick({ round, chances, board, n, market, weight }) {
     const pr = board[(round - 1) * n + slot - 1];
     if (!pr) continue;
     linked += p * pr.value; mass += p;
-    outcomes.push({ slot, label: `${round}.${String(slot).padStart(2, '0')}`, prob: Math.round(p * 1000) / 10, prospect: { name: pr.name, pos: pr.pos, slug: pr.slug, value: Math.round(pr.value) } });
+    outcomes.push({ slot, label: `${round}.${String(slot).padStart(2, '0')}`, prob: Math.round(p * 1000) / 10, prospect: { name: pr.name, pos: pr.pos, slug: pr.slug, value: Math.round(pr.value), manual: !!pr.manual } });
   }
   if (!mass) return null;
   linked /= mass; // renormalize if the board runs out for some slots
@@ -64,20 +69,23 @@ export function getPickLinks(ctx) {
     const afterNflDraft = season === Number(ctx.league.season);
     const weight = afterNflDraft ? 0.9 : 0.5;
     const shifts = hub.adjust?.shifts?.KTC;
-    const top = Math.max(0, ...rook.board.map((r) => r.sources.KTC?.value ?? 0));
+    const top = Math.max(0, ...rook.board.map((r) => prospectValue(r) ?? 0));
     // League-adjusted prospect values on KTC's scale, drafted in league-adjusted order
     // (in this layer a team takes the best prospect for *this* league at its slot).
     const board = rook.board.map((r) => {
-      const raw = r.sources.KTC?.value ?? (top * r.score) / 100;
-      return { ...r, value: shiftValue(raw, r.pos, shifts) };
+      const raw = prospectValue(r) ?? (top * r.score) / 100;
+      return { ...r, value: shiftValue(raw, r.pos, shifts), manual: r.sources.Manual != null };
     }).sort((a, b) => (a.adjRank ?? a.rank + 1000) - (b.adjRank ?? b.rank + 1000));
     const chances = slotChances(ctx.teams, odds);
     // Blend against KTC's own value for the pick so both halves share one scale.
     const marketPick = Object.fromEntries(hub.teams.flatMap((t) => t.picks).map((pk) => [pk.key, pk.values.KTC ?? pk.values.Adj]));
     const out = {};
     for (const pk of picks.filter((p) => p.season === season)) {
-      const info = expectedPick({ round: pk.round, chances: chances[pk.orig] || [], board, n, market: marketPick[pk.key] ?? null, weight });
-      if (info) out[pk.key] = { ...info, season, orig: pk.orig };
+      const ch = chances[pk.orig] || [];
+      const locked = ch.length === 1 && ch[0].p >= 0.999;
+      const w = locked && !afterNflDraft ? LOCKED_WEIGHT : weight;
+      const info = expectedPick({ round: pk.round, chances: ch, board, n, market: marketPick[pk.key] ?? null, weight: w });
+      if (info) out[pk.key] = { ...info, season, orig: pk.orig, locked };
     }
     return { season, weight, afterNflDraft, picks: out };
   });

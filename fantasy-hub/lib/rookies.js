@@ -12,6 +12,8 @@ import { getDynastyRankings } from './dynasty.js';
 import { shiftValue } from './leagueadjust.js';
 
 const POS = new Set(['QB', 'RB', 'WR', 'TE']);
+/** The value used to price a prospect (KTC's scale): your own value first, then KTC's. */
+export const prospectValue = (r) => r?.sources?.Manual?.value ?? r?.sources?.KTC?.value ?? null;
 export const slugify = (name) => normName(name).replace(/ /g, '-');
 
 function readNotes() {
@@ -66,29 +68,34 @@ export function buildBoard({ season, ktcRookies = [], dpRookies = [], notes = []
   }
   for (const n of notes) {
     if (!n?.name) continue;
+    if (n.draftYear && Number(n.draftYear) !== Number(season)) continue;
     const row = get(n.name, n.pos);
     Object.assign(row, Object.fromEntries(Object.entries({ college: n.college, age: n.age, height: n.height, weight: n.weight }).filter(([, v]) => v != null)));
     row.notes = n.notes ?? null; row.comps = n.comps ?? null;
     row.manualStrengths = n.strengths ?? []; row.manualConcerns = n.concerns ?? [];
     if (n.rank != null) row.sources.Notes = { rank: n.rank };
+    // Your own value, on KTC's 0-10,000 scale. It takes priority over the sites for pick values.
+    if (Number(n.value) > 0) row.sources.Manual = { value: Number(n.value) };
   }
   const rows = [...map.values()];
+  const SCORED = ['KTC', 'DP', 'Manual'];
   // Board value: each source scaled so its best rookie = 100, then averaged.
   const tops = {};
-  for (const s of ['KTC', 'DP']) tops[s] = Math.max(0, ...rows.map((r) => r.sources[s]?.value ?? 0));
+  for (const s of SCORED) tops[s] = Math.max(0, ...rows.map((r) => r.sources[s]?.value ?? 0));
   const noteRanks = rows.filter((r) => r.sources.Notes).length;
   for (const r of rows) {
-    const vals = ['KTC', 'DP'].filter((s) => r.sources[s]?.value && tops[s]).map((s) => (100 * r.sources[s].value) / tops[s]);
+    const vals = SCORED.filter((s) => r.sources[s]?.value && tops[s]).map((s) => (100 * r.sources[s].value) / tops[s]);
     if (!vals.length && r.sources.Notes) vals.push(100 * (1 - (r.sources.Notes.rank - 1) / Math.max(noteRanks, 1)));
     r.score = vals.length ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10 : 0;
   }
   // League-adjusted layer: shift each source's value by this league's replacement level
   // at the position, rescale, average; ranked separately from the market board.
   if (shifts) {
+    const shiftsOf = (src) => shifts[src === 'Manual' ? 'KTC' : src];
     const adjTops = {};
-    for (const src of ['KTC', 'DP']) adjTops[src] = Math.max(0, ...rows.map((r) => (r.sources[src]?.value ? shiftValue(r.sources[src].value, r.pos, shifts[src]) : 0)));
+    for (const src of SCORED) adjTops[src] = Math.max(0, ...rows.map((r) => (r.sources[src]?.value ? shiftValue(r.sources[src].value, r.pos, shiftsOf(src)) : 0)));
     for (const r of rows) {
-      const vals = ['KTC', 'DP'].filter((src) => r.sources[src]?.value && adjTops[src]).map((src) => (100 * shiftValue(r.sources[src].value, r.pos, shifts[src])) / adjTops[src]);
+      const vals = SCORED.filter((src) => r.sources[src]?.value && adjTops[src]).map((src) => (100 * shiftValue(r.sources[src].value, r.pos, shiftsOf(src))) / adjTops[src]);
       r.adjScore = vals.length ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10 : null;
     }
     rows.filter((r) => r.adjScore != null).sort((a, b) => b.adjScore - a.adjScore).forEach((r, i) => { r.adjRank = i + 1; });
@@ -117,7 +124,7 @@ export function getRookieBoard(ctx) {
       sources: [
         { short: 'KTC', name: 'KeepTradeCut devy rankings (college prospects by draft year)', ok: ktc.ok && board.some((r) => r.sources.KTC), error: ktc.error ?? (ktc.ok && !board.some((r) => r.sources.KTC) ? `no ${season} prospects listed` : null) },
         { short: 'DP', name: 'DynastyProcess (FantasyPros rookie ECR)', ok: dp.ok && board.some((r) => r.sources.DP), error: dp.error ?? (dp.ok && !board.some((r) => r.sources.DP) ? `no ${season} class listed yet (appears closer to the NFL Draft)` : null) },
-        { short: 'Notes', name: 'League notes file (data/rookies.json)', ok: readNotes().length > 0, error: null },
+        { short: 'Notes', name: 'League notes file (data/rookies.json): your notes and your own prospect values', ok: readNotes().length > 0, error: null },
       ],
       board,
     };

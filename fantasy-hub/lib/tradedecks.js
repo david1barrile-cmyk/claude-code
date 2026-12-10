@@ -15,7 +15,7 @@ import { gradeLeagueTrades } from './tradegrades.js';
 import { getPersonas, quoteFor, attribute } from './personas.js';
 import { consolidatedTotal } from './leagueadjust.js';
 import { draftSeason } from './picks.js';
-import { getRookieBoard } from './rookies.js';
+import { getRookieBoard, prospectValue } from './rookies.js';
 
 const median = (xs) => { const v = xs.filter((x) => x != null).sort((a, b) => a - b); return !v.length ? null : v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2; };
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -353,7 +353,7 @@ export async function getDeck(ctx, tradeId, ownerId, proposal = null, assume = n
     const base = val.asset(a);
     if (!prospect || a.kind !== 'pick' || a.key !== assume.key) return base;
     const slot = base.slot ?? 1;
-    const v = prospect.sources.KTC?.value ?? base.value;
+    const v = prospectValue(prospect) ?? base.value;
     return {
       ...base, value: Math.round(v), adj: Math.round(v),
       became: { prospect: true, playerId: null, name: prospect.name, pos: prospect.pos, slot, college: prospect.college, height: prospect.height, weight: prospect.weight,
